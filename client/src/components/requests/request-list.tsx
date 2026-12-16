@@ -1,0 +1,41 @@
+"use client";
+
+import Link from "next/link";
+import { useCallback, useEffect, useState } from "react";
+import { ArrowDownUp, CalendarDays, ChevronRight, Loader2, Search } from "lucide-react";
+import { getApiBearerToken } from "@/lib/api-token";
+
+const API = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000/api").replace(/\/$/, "");
+type RequestItem = { _id: string; requestNumber: string; status: string; paymentStatus: string; createdAt: string; fees: { estimatedCollectionFee: number }; schedule: { preferredDate: string; preferredTimeSlot: string }; area?: { name: string; cityOrDistrict: string } };
+const statuses = ["all", "REQUESTED", "APPROVED", "REJECTED", "SCHEDULED", "COLLECTED", "AWAITING_PAYMENT", "PAID", "COMPLETED", "CANCELLED"];
+const statusClass: Record<string, string> = { REQUESTED: "bg-blue-50 text-blue-700", APPROVED: "bg-emerald-50 text-emerald-700", REJECTED: "bg-red-50 text-red-700", SCHEDULED: "bg-violet-50 text-violet-700", COLLECTED: "bg-cyan-50 text-cyan-700", AWAITING_PAYMENT: "bg-amber-50 text-amber-800", PAID: "bg-green-100 text-green-800", COMPLETED: "bg-green-100 text-green-800", CANCELLED: "bg-slate-100 text-slate-600" };
+const label = (value: string) => value.replaceAll("_", " ").toLowerCase().replace(/\b\w/g, (letter) => letter.toUpperCase());
+const money = (value: number) => new Intl.NumberFormat("en-BD", { style: "currency", currency: "BDT", maximumFractionDigits: 2 }).format(value);
+
+export function RequestList() {
+  const [items, setItems] = useState<RequestItem[]>([]);
+  const [search, setSearch] = useState("");
+  const [status, setStatus] = useState("all");
+  const [sort, setSort] = useState("newest");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const load = useCallback(async () => {
+    setLoading(true); setError("");
+    try {
+      const token = await getApiBearerToken();
+      const params = new URLSearchParams({ search, status, sort });
+      const response = await fetch(`${API}/requests?${params}`, { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message ?? "Could not load your requests.");
+      setItems(data.items ?? []);
+    } catch (e) { setError(e instanceof Error ? e.message : "Could not load requests."); }
+    finally { setLoading(false); }
+  }, [search, status, sort]);
+  useEffect(() => { const timer = setTimeout(() => { void load(); }, 250); return () => clearTimeout(timer); }, [load]);
+
+  return <div className="mx-auto max-w-6xl"><div className="mb-8 flex flex-wrap items-end justify-between gap-4"><div><p className="text-sm font-semibold text-emerald-700">YOUR ACTIVITY</p><h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">My collection requests</h1><p className="mt-2 text-slate-600">Track every pickup request and see what happens next.</p></div><Link href="/dashboard/request-pickup" className="rounded-xl bg-emerald-700 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-800">+ New pickup request</Link></div>
+    <div className="mb-5 grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 md:grid-cols-[1fr_220px_190px]"><label className="relative block"><Search size={17} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" /><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search request number…" className="w-full rounded-xl border border-slate-200 py-2.5 pl-10 pr-3 text-sm outline-none focus:border-emerald-600" /></label><select value={status} onChange={(e) => setStatus(e.target.value)} className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-emerald-600">{statuses.map((value) => <option key={value} value={value}>{value === "all" ? "All statuses" : label(value)}</option>)}</select><button type="button" onClick={() => setSort((value) => value === "newest" ? "oldest" : "newest")} className="flex items-center justify-center gap-2 rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"><ArrowDownUp size={16} /> {sort === "newest" ? "Newest first" : "Oldest first"}</button></div>
+    {error && <div role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</div>}
+    {loading ? <div className="rounded-2xl border bg-white p-12 text-center text-slate-500"><Loader2 className="mx-auto mb-2 animate-spin" />Loading requests…</div> : items.length === 0 ? <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center"><div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-50 text-emerald-700"><CalendarDays /></div><h2 className="mt-4 text-lg font-bold text-slate-900">No requests found</h2><p className="mt-1 text-sm text-slate-500">Try another search or submit your first pickup request.</p><Link href="/dashboard/request-pickup" className="mt-5 inline-flex rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white">Request a pickup</Link></div> : <div className="space-y-3">{items.map((item) => <Link href={`/dashboard/requests/${item._id}`} key={item._id} className="group flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 transition hover:border-emerald-300 hover:shadow-sm"><div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><p className="font-mono text-sm font-bold text-slate-900">{item.requestNumber}</p><span className={`rounded-full px-2.5 py-1 text-xs font-bold ${statusClass[item.status] ?? "bg-slate-100 text-slate-700"}`}>{label(item.status)}</span></div><p className="mt-2 text-sm text-slate-600">{item.area ? `${item.area.name}, ${item.area.cityOrDistrict}` : "Pickup area"} · {new Date(item.schedule.preferredDate).toLocaleDateString("en-BD", { dateStyle: "medium" })}</p><p className="mt-1 text-xs text-slate-400">Submitted {new Date(item.createdAt).toLocaleDateString("en-BD", { dateStyle: "medium" })} · Payment {label(item.paymentStatus)}</p></div><div className="flex items-center gap-4"><div className="text-right"><p className="text-xs text-slate-500">Estimated fee</p><p className="font-bold text-slate-900">{money(item.fees.estimatedCollectionFee)}</p></div><ChevronRight size={19} className="text-slate-400 transition group-hover:translate-x-1 group-hover:text-emerald-700" /></div></Link>)}</div>}
+  </div>;
+}
