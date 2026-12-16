@@ -9,6 +9,9 @@ import { CollectionRequest } from "../models/CollectionRequest.model.js";
 import { RecyclingCenter } from "../models/RecyclingCenter.model.js";
 import { authenticateBearerToken, requireRole } from "../middleware/auth.middleware.js";
 import { deleteCategoryImage, uploadCategoryImage } from "../config/cloudinary.js";
+import mongoose from "mongoose";
+import { Notification } from "../models/Notification.model.js";
+import { transitionStatus } from "../services/request-status.service.js";
 
 export const adminRouter = Router();
 adminRouter.use(authenticateBearerToken, requireRole("admin"));
@@ -35,6 +38,49 @@ function handleMulter(req: Request, res: Response, next: NextFunction) {
     next();
   });
 }
+
+// Collection request administration: approval, assignment, rejection and reassignment.
+const requestIdSchema = z.string().refine((value) => Types.ObjectId.isValid(value), "Invalid request id.");
+const assignmentInput = z.object({ operatorId: z.string().refine((value) => Types.ObjectId.isValid(value), "Select a valid operator.") });
+adminRouter.get("/requests", asyncRoute(async (req, res) => {
+  const q = z.object({ search: z.string().trim().max(100).default(""), status: z.string().optional() }).parse(req.query);
+  const filter: Record<string, unknown> = {};
+  if (q.status && q.status !== "all") filter.status = q.status;
+  if (q.search) filter.requestNumber = { $regex: escapeRegex(q.search), $options: "i" };
+  const items = await CollectionRequest.find(filter).populate("area", "name cityOrDistrict").sort({ createdAt: -1 }).limit(200).lean();
+  const db = mongoose.connection.db;
+  const operators = db ? await db.collection("user").find({ role: "operator", isActive: { $ne: false } }, { projection: { name: 1, email: 1, phone: 1 } }).sort({ name: 1 }).toArray() : [];
+  res.json({ items, operators: operators.map((u) => ({ id: String(u._id), name: String(u.name ?? "Operator"), email: String(u.email ?? "") })) });
+}));
+adminRouter.post("/requests/:id/approve", asyncRoute(async (req, res) => {
+  const id = requestIdSchema.parse(req.params.id); const { operatorId } = assignmentInput.parse(req.body);
+  const db = mongoose.connection.db; const operator = db ? await db.collection("user").findOne({ _id: new Types.ObjectId(operatorId), role: "operator", isActive: { $ne: false } }) : null;
+  if (!operator) throw Object.assign(new Error("Choose an active operator account."), { status: 400 });
+  const item = await CollectionRequest.findById(id); if (!item) throw Object.assign(new Error("Request not found."), { status: 404 });
+  if (item.status !== "REQUESTED") throw Object.assign(new Error("Only requested items can be approved."), { status: 409 });
+  item.operator = new Types.ObjectId(operatorId);
+  await transitionStatus(item, "APPROVED", new Types.ObjectId(req.user!.id), "Approved by admin and assigned to an operator.");
+  await Notification.create({ recipient: new Types.ObjectId(operatorId), title: "New collection assignment", message: `${item.requestNumber} has been assigned to you.`, type: "OPERATOR_ASSIGNED", collectionRequest: item._id });
+  res.json({ item, message: "Request approved and operator assigned." });
+}));
+adminRouter.patch("/requests/:id/reject", asyncRoute(async (req, res) => {
+  const id = requestIdSchema.parse(req.params.id); const body = z.object({ reason: z.string().trim().min(3).max(1000) }).parse(req.body);
+  const item = await CollectionRequest.findById(id); if (!item) throw Object.assign(new Error("Request not found."), { status: 404 });
+  item.rejectionReason = body.reason;
+  await transitionStatus(item, "REJECTED", new Types.ObjectId(req.user!.id), `Rejected: ${body.reason}`);
+  res.json({ item, message: "Request rejected." });
+}));
+adminRouter.patch("/requests/:id/reassign", asyncRoute(async (req, res) => {
+  const id = requestIdSchema.parse(req.params.id); const { operatorId } = assignmentInput.parse(req.body);
+  const db = mongoose.connection.db; const operator = db ? await db.collection("user").findOne({ _id: new Types.ObjectId(operatorId), role: "operator", isActive: { $ne: false } }) : null;
+  if (!operator) throw Object.assign(new Error("Choose an active operator account."), { status: 400 });
+  const item = await CollectionRequest.findById(id); if (!item) throw Object.assign(new Error("Request not found."), { status: 404 });
+  if (!["APPROVED", "SCHEDULED"].includes(item.status)) throw Object.assign(new Error("Only approved or scheduled requests can be reassigned."), { status: 409 });
+  const previous = item.operator ? String(item.operator) : ""; item.operator = new Types.ObjectId(operatorId); await item.save();
+  const recipients = [item.customer, new Types.ObjectId(operatorId), ...(previous && previous !== operatorId ? [new Types.ObjectId(previous)] : [])];
+  await Notification.insertMany([...new Map(recipients.map((r) => [String(r), r])).values()].map((recipient) => ({ recipient, title: "Operator assignment updated", message: `${item.requestNumber} operator assignment has been updated.`, type: "OPERATOR_ASSIGNED", collectionRequest: item._id })));
+  res.json({ item, message: "Operator assignment updated." });
+}));
 
 // Categories
 adminRouter.get("/categories", asyncRoute(async (req, res) => {

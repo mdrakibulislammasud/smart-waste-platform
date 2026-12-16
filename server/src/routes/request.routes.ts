@@ -11,6 +11,7 @@ import { Notification } from "../models/Notification.model.js";
 import { REQUEST_STATUSES } from "../constants/statuses.js";
 import { authenticateBearerToken, requireRole } from "../middleware/auth.middleware.js";
 import { uploadWasteImage } from "../config/cloudinary.js";
+import { transitionStatus } from "../services/request-status.service.js";
 
 export const requestRouter = Router();
 requestRouter.use(authenticateBearerToken, requireRole("customer"));
@@ -173,17 +174,12 @@ requestRouter.get("/:id", asyncRoute(async (req, res) => {
 
 requestRouter.patch("/:id/cancel", asyncRoute(async (req, res) => {
   const id = idSchema.parse(req.params.id);
-  const existing = await CollectionRequest.findOne({ _id: id, customer: req.user!.id }).select("status").lean();
-  if (!existing) throw httpError("Collection request not found.", 404);
-  if (!["REQUESTED", "APPROVED", "SCHEDULED"].includes(existing.status)) {
+  const customerId = new Types.ObjectId(req.user!.id);
+  const item = await CollectionRequest.findOne({ _id: id, customer: customerId });
+  if (!item) throw httpError("Collection request not found.", 404);
+  if (!["REQUESTED", "APPROVED", "SCHEDULED"].includes(item.status)) {
     throw httpError("This request can no longer be cancelled directly. Contact support if you need help.", 409);
   }
-  const customerId = new Types.ObjectId(req.user!.id);
-  const item = await CollectionRequest.findOneAndUpdate(
-    { _id: id, customer: customerId, status: { $in: ["REQUESTED", "APPROVED", "SCHEDULED"] } },
-    { $set: { status: "CANCELLED" }, $push: { timeline: { status: "CANCELLED", note: "Cancelled by customer.", changedBy: customerId, changedAt: new Date() } } },
-    { new: true, runValidators: true },
-  );
-  if (!item) throw httpError("This request has already changed and can no longer be cancelled.", 409);
+  await transitionStatus(item, "CANCELLED", customerId, "Cancelled by customer.");
   res.json({ item, message: "Your request has been cancelled." });
 }));

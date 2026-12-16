@@ -17,6 +17,7 @@ const notificationSchema = new Schema(
         "WASTE_COLLECTED",
         "PAYMENT_COMPLETED",
         "RECYCLING_COMPLETED",
+        "OPERATOR_ASSIGNED",
         "GENERAL",
       ],
       default: "GENERAL",
