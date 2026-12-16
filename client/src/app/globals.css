@@ -1,0 +1,21 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: 0 0% 100%;
+  --foreground: 155 26% 12%;
+  --primary: 151 55% 32%;
+  --primary-foreground: 0 0% 100%;
+  --muted: 145 28% 96%;
+  --muted-foreground: 155 10% 43%;
+  --border: 145 18% 88%;
+  --radius: 1rem;
+}
+* { @apply border-border; }
+html { scroll-behavior: smooth; }
+body { @apply bg-background text-foreground antialiased; }
+::selection { background: #bbf7d0; color: #14532d; }
+.container-page { @apply mx-auto w-full max-w-7xl px-5 sm:px-8; }
+.section-pad { @apply py-20 md:py-28; }
+.eyebrow { @apply text-xs font-bold uppercase tracking-[.22em] text-primary; }
