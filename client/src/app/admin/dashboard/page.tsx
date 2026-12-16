@@ -1,0 +1,5 @@
+import Link from "next/link";
+export default function AdminDashboardPage() {
+  const links = [{ href: "/admin/dashboard/categories", title: "Waste categories", detail: "Manage category descriptions, rates and required images." }, { href: "/admin/dashboard/areas", title: "Collection areas", detail: "Manage service locations and availability." }, { href: "/admin/dashboard/operators", title: "Operators", detail: "Create operator accounts and manage access." }];
+  return <main className="mx-auto max-w-5xl px-6 py-12"><h1 className="text-3xl font-bold">Admin dashboard</h1><p className="mt-2 text-slate-600">Manage platform configuration and staff.</p><div className="mt-8 grid gap-4 md:grid-cols-3">{links.map((link) => <Link key={link.href} href={link.href} className="rounded-xl border bg-white p-5 transition hover:border-emerald-600 hover:shadow-sm"><h2 className="font-semibold">{link.title}</h2><p className="mt-2 text-sm text-slate-500">{link.detail}</p><span className="mt-4 inline-block text-sm font-semibold text-emerald-700">Manage →</span></Link>)}</div></main>;
+}
