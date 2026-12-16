@@ -1,0 +1,34 @@
+import mongoose, { type InferSchemaType } from "mongoose";
+
+const { Schema } = mongoose;
+
+const notificationSchema = new Schema(
+  {
+    recipient: { type: Schema.Types.ObjectId, ref: "user", required: true, index: true },
+    title: { type: String, required: true, trim: true, maxlength: 160 },
+    message: { type: String, required: true, trim: true, maxlength: 1000 },
+    type: {
+      type: String,
+      enum: [
+        "REQUEST_CREATED",
+        "REQUEST_APPROVED",
+        "REQUEST_REJECTED",
+        "PICKUP_SCHEDULED",
+        "WASTE_COLLECTED",
+        "PAYMENT_COMPLETED",
+        "RECYCLING_COMPLETED",
+        "GENERAL",
+      ],
+      default: "GENERAL",
+    },
+    collectionRequest: { type: Schema.Types.ObjectId, ref: "CollectionRequest", default: null },
+    isRead: { type: Boolean, default: false, index: true },
+    readAt: { type: Date, default: null },
+  },
+  { timestamps: true, versionKey: false },
+);
+
+notificationSchema.index({ recipient: 1, createdAt: -1 });
+
+export type NotificationDocument = InferSchemaType<typeof notificationSchema>;
+export const Notification = mongoose.models.Notification ?? mongoose.model("Notification", notificationSchema);
