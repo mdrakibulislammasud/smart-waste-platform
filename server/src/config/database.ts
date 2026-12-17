@@ -1,7 +1,25 @@
-import mongoose from "mongoose";
+﻿import mongoose from "mongoose";
+
+let connectionPromise: Promise<typeof mongoose> | null = null;
 
 export async function connectDatabase(uri: string): Promise<void> {
-  mongoose.set("strictQuery", true);
-  await mongoose.connect(uri);
-  console.info("MongoDB connected");
+  if (mongoose.connection.readyState === 1) {
+    return;
+  }
+
+  if (!connectionPromise) {
+    mongoose.set("strictQuery", true);
+
+    connectionPromise = mongoose.connect(uri).catch((error: unknown) => {
+      connectionPromise = null;
+      throw error;
+    });
+  }
+
+  try {
+    await connectionPromise;
+    console.info("MongoDB connected");
+  } finally {
+    connectionPromise = null;
+  }
 }
