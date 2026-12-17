@@ -1,4 +1,4 @@
-import mongoose, { type InferSchemaType } from "mongoose";
+import mongoose, { type InferSchemaType, type Model } from "mongoose";
 
 const { Schema } = mongoose;
 
@@ -18,4 +18,6 @@ const categorySchema = new Schema(
 categorySchema.index({ name: 1 }, { unique: true });
 
 export type CategoryDocument = InferSchemaType<typeof categorySchema>;
-export const Category = mongoose.models.Category ?? mongoose.model("Category", categorySchema);
+export const Category =
+  (mongoose.models.Category as Model<CategoryDocument> | undefined) ??
+  mongoose.model<CategoryDocument>("Category", categorySchema);

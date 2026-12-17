@@ -1,12 +1,12 @@
-import { Router, type NextFunction, type Request, type Response } from "express";
+﻿import { Router, type NextFunction, type Request, type Response } from "express";
 import multer from "multer";
 import { fileTypeFromBuffer } from "file-type";
 import { randomBytes } from "node:crypto";
-import mongoose, { Types } from "mongoose";
+import mongoose, { Types, type HydratedDocument } from "mongoose";
 import { z } from "zod";
 import { Area } from "../models/Area.model.js";
 import { Category } from "../models/Category.model.js";
-import { CollectionRequest } from "../models/CollectionRequest.model.js";
+import { CollectionRequest, type CollectionRequestDocument } from "../models/CollectionRequest.model.js";
 import { Notification } from "../models/Notification.model.js";
 import { REQUEST_STATUSES } from "../constants/statuses.js";
 import { authenticateBearerToken, requireRole } from "../middleware/auth.middleware.js";
@@ -105,7 +105,7 @@ requestRouter.post("/", asyncRoute(async (req, res) => {
   // Fee is always calculated from current active database prices, never client totals.
   const estimatedCollectionFee = Number(requestItems.reduce((sum, item) => sum + item.unitPrice * item.estimatedWeight, 0).toFixed(2));
   const customerId = new Types.ObjectId(req.user!.id);
-  let created: Awaited<ReturnType<typeof CollectionRequest.create>> | null = null;
+  let created: HydratedDocument<CollectionRequestDocument> | null = null;
   for (let attempt = 0; attempt < 4; attempt += 1) {
     try {
       created = await CollectionRequest.create({
@@ -160,6 +160,7 @@ requestRouter.get("/:id", asyncRoute(async (req, res) => {
   const id = idSchema.parse(req.params.id);
   const item = await CollectionRequest.findOne({ _id: id, customer: req.user!.id })
     .populate("area", "name cityOrDistrict")
+    .populate("items.recyclingCenter", "name address")
     .lean();
   if (!item) throw httpError("Collection request not found.", 404);
   let operator: { name?: string; email?: string; phone?: string } | null = null;
@@ -183,3 +184,4 @@ requestRouter.patch("/:id/cancel", asyncRoute(async (req, res) => {
   await transitionStatus(item, "CANCELLED", customerId, "Cancelled by customer.");
   res.json({ item, message: "Your request has been cancelled." });
 }));
+

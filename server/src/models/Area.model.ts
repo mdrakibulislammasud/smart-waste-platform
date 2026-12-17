@@ -1,4 +1,4 @@
-import mongoose, { type InferSchemaType } from "mongoose";
+import mongoose, { type InferSchemaType, type Model } from "mongoose";
 
 const { Schema } = mongoose;
 
@@ -15,4 +15,6 @@ const areaSchema = new Schema(
 areaSchema.index({ name: 1, cityOrDistrict: 1 }, { unique: true });
 
 export type AreaDocument = InferSchemaType<typeof areaSchema>;
-export const Area = mongoose.models.Area ?? mongoose.model("Area", areaSchema);
+export const Area =
+  (mongoose.models.Area as Model<AreaDocument> | undefined) ??
+  mongoose.model<AreaDocument>("Area", areaSchema);

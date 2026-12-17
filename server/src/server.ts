@@ -1,4 +1,4 @@
-﻿import "dotenv/config";
+import "dotenv/config";
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
@@ -7,14 +7,21 @@ import { connectDatabase } from "./config/database.js";
 import { adminRouter } from "./routes/admin.routes.js";
 import { Category } from "./models/Category.model.js";
 import { requestRouter } from "./routes/request.routes.js";
+import { operatorRouter } from "./routes/operator.routes.js";
+import { paymentRouter, paymentCallbackRouter } from "./routes/payment.routes.js";
+import { analyticsRouter } from "./routes/analytics.routes.js";
+import { aiRouter } from "./routes/ai.routes.js";
 
 const app = express();
 const port = Number(process.env.PORT ?? 5000);
 
 app.use(helmet());
 app.use(cors({ origin: process.env.CLIENT_URL ?? "http://localhost:3000", credentials: true }));
-app.use(express.json({ limit: "1mb" }));
 app.use(morgan("dev"));
+// SSLCommerz sends callback and IPN payloads as application/x-www-form-urlencoded.
+app.use(express.urlencoded({ extended: false, limit: "1mb" }));
+app.use(express.json({ limit: "1mb" }));
+app.use("/api/payments/callback", paymentCallbackRouter);
 
 app.get("/", (_req, res) => {
   res.status(200).json({
@@ -23,12 +30,7 @@ app.get("/", (_req, res) => {
     description: "Smart Waste Collection & Recycling Platform",
     status: "Running",
     version: "1.0.0",
-    endpoints: {
-      health: "/health",
-      categories: "/api/categories",
-      requests: "/api/requests",
-      admin: "/api/admin"
-    }
+    endpoints: { health: "/health", categories: "/api/categories", requests: "/api/requests", admin: "/api/admin", payments: "/api/payments", analytics: "/api/analytics", aiChat: "/api/ai/chat" },
   });
 });
 
@@ -45,6 +47,10 @@ app.get("/api/categories", async (_req, res, next) => {
 
 app.use("/api/requests", requestRouter);
 app.use("/api/admin", adminRouter);
+app.use("/api/operator", operatorRouter);
+app.use("/api/payments", paymentRouter);
+app.use("/api/analytics", analyticsRouter);
+app.use("/api/ai", aiRouter);
 
 app.use((error: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
   console.error(error);

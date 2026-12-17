@@ -47,7 +47,7 @@ adminRouter.get("/requests", asyncRoute(async (req, res) => {
   const filter: Record<string, unknown> = {};
   if (q.status && q.status !== "all") filter.status = q.status;
   if (q.search) filter.requestNumber = { $regex: escapeRegex(q.search), $options: "i" };
-  const items = await CollectionRequest.find(filter).populate("area", "name cityOrDistrict").sort({ createdAt: -1 }).limit(200).lean();
+  const items = await CollectionRequest.find(filter).populate("area", "name cityOrDistrict").populate("items.recyclingCenter", "name address").sort({ createdAt: -1 }).limit(200).lean();
   const db = mongoose.connection.db;
   const operators = db ? await db.collection("user").find({ role: "operator", isActive: { $ne: false } }, { projection: { name: 1, email: 1, phone: 1 } }).sort({ name: 1 }).toArray() : [];
   res.json({ items, operators: operators.map((u) => ({ id: String(u._id), name: String(u.name ?? "Operator"), email: String(u.email ?? "") })) });

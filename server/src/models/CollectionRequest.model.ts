@@ -1,4 +1,4 @@
-import mongoose, { type InferSchemaType } from "mongoose";
+import mongoose, { type InferSchemaType, type Model } from "mongoose";
 
 const { Schema } = mongoose;
 import {
@@ -87,7 +87,9 @@ const collectionRequestSchema = new Schema(
 collectionRequestSchema.index({ customer: 1, createdAt: -1 });
 collectionRequestSchema.index({ operator: 1, status: 1, createdAt: -1 });
 collectionRequestSchema.index({ status: 1, paymentStatus: 1, createdAt: -1 });
+collectionRequestSchema.index({ area: 1, status: 1, createdAt: -1 });
 
 export type CollectionRequestDocument = InferSchemaType<typeof collectionRequestSchema>;
 export const CollectionRequest =
-  mongoose.models.CollectionRequest ?? mongoose.model("CollectionRequest", collectionRequestSchema);
+  (mongoose.models.CollectionRequest as Model<CollectionRequestDocument> | undefined) ??
+  mongoose.model<CollectionRequestDocument>("CollectionRequest", collectionRequestSchema);

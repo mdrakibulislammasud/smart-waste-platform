@@ -1,4 +1,4 @@
-import mongoose, { type InferSchemaType } from "mongoose";
+import mongoose, { type InferSchemaType, type Model } from "mongoose";
 
 const { Schema } = mongoose;
 import { PAYMENT_TRANSACTION_STATUSES } from "../constants/statuses.js";
@@ -14,7 +14,7 @@ const paymentSchema = new Schema(
     customer: { type: Schema.Types.ObjectId, ref: "user", required: true, index: true },
     amount: { type: Number, required: true, min: 0 },
     currency: { type: String, default: "BDT", uppercase: true, minlength: 3, maxlength: 3 },
-    provider: { type: String, enum: ["SSLCOMMERZ", "STRIPE"], required: true },
+    provider: { type: String, enum: ["SSLCOMMERZ"], required: true },
     transactionId: { type: String, trim: true, default: "" },
     providerSessionId: { type: String, trim: true, default: "" },
     status: {
@@ -32,11 +32,20 @@ const paymentSchema = new Schema(
 );
 
 paymentSchema.index({ idempotencyKey: 1 }, { unique: true });
-paymentSchema.index({ provider: 1, transactionId: 1 }, { unique: true, partialFilterExpression: { transactionId: { $type: "string", $gt: "" } } });
+paymentSchema.index({ transactionId: 1 }, { name: "payment_transaction_id_unique", unique: true, partialFilterExpression: { transactionId: { $type: "string", $gt: "" } } });
+paymentSchema.index({ providerSessionId: 1 }, { name: "payment_provider_session_unique", unique: true, partialFilterExpression: { providerSessionId: { $type: "string", $gt: "" } } });
+paymentSchema.index({ customer: 1, status: 1, verifiedAt: -1 });
+paymentSchema.index({ status: 1, verifiedAt: -1 });
 paymentSchema.index(
   { collectionRequest: 1, status: 1 },
-  { unique: true, partialFilterExpression: { status: "PAID" } },
+  { name: "one_paid_payment_per_request", unique: true, partialFilterExpression: { status: "PAID" } },
+);
+paymentSchema.index(
+  { collectionRequest: 1, status: 1 },
+  { name: "one_pending_payment_per_request", unique: true, partialFilterExpression: { status: "PENDING" } },
 );
 
 export type PaymentDocument = InferSchemaType<typeof paymentSchema>;
-export const Payment = mongoose.models.Payment ?? mongoose.model("Payment", paymentSchema);
+export const Payment =
+  (mongoose.models.Payment as Model<PaymentDocument> | undefined) ??
+  mongoose.model<PaymentDocument>("Payment", paymentSchema);

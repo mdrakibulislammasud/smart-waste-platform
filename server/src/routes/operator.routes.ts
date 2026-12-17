@@ -4,6 +4,7 @@ import { fileTypeFromBuffer } from "file-type";
 import mongoose, { Types } from "mongoose";
 import { z } from "zod";
 import { CollectionRequest } from "../models/CollectionRequest.model.js";
+import { RecyclingCenter } from "../models/RecyclingCenter.model.js";
 import { Notification } from "../models/Notification.model.js";
 import { authenticateBearerToken, requireRole } from "../middleware/auth.middleware.js";
 import { uploadWasteImage } from "../config/cloudinary.js";
@@ -71,6 +72,74 @@ operatorRouter.post("/requests/:id/collect", asyncRoute(async (req, res) => {
   item.fees.finalCollectionFee = finalCollectionFee;
   await transitionStatus(item, "AWAITING_PAYMENT", objectId(req.user!.id), `Final collection fee calculated as BDT ${finalCollectionFee.toFixed(2)} using actual weights and saved unit prices.`);
   res.json({ item, message: "Collection recorded. Final fee is ready for payment." });
+}));
+
+
+
+// Paid requests awaiting waste sorting and recycling.
+operatorRouter.get("/recycling", asyncRoute(async (req, res) => {
+  const operatorId = objectId(req.user!.id);
+  const [items, centers] = await Promise.all([
+    CollectionRequest.find({ operator: operatorId, paymentStatus: "PAID", status: "PAID" })
+      .populate("area", "name cityOrDistrict")
+      .populate("items.recyclingCenter", "name address")
+      .sort({ updatedAt: 1 }).lean(),
+    RecyclingCenter.find({ isActive: true }).select("name address area acceptedCategories").sort({ name: 1 }).lean(),
+  ]);
+  res.json({ items, centers });
+}));
+
+operatorRouter.patch("/requests/:id/recycling/:itemId", asyncRoute(async (req, res) => {
+  const id = idSchema.parse(req.params.id);
+  const itemId = idSchema.parse(req.params.itemId);
+  const body = z.object({
+    recyclableWeight: z.number().min(0).max(100_000),
+    nonRecyclableWeight: z.number().min(0).max(100_000),
+    recyclingCenterId: z.string().refine((value) => value === "" || Types.ObjectId.isValid(value)).optional().default(""),
+    processingNotes: z.string().trim().max(1000).optional().default(""),
+    processingStatus: z.enum(["PENDING", "PROCESSED"]).optional().default("PENDING"),
+  }).parse(req.body);
+  const request = await CollectionRequest.findOne({ _id: id, operator: objectId(req.user!.id), status: "PAID", paymentStatus: "PAID" });
+  if (!request) throw httpError("Paid assigned request not found.", 404);
+  const waste = request.items.id(itemId);
+  if (!waste) throw httpError("Waste category does not belong to this request.", 404);
+  if (waste.actualWeight == null) throw httpError("Actual collected weight is missing for this category.", 409);
+  const total = body.recyclableWeight + body.nonRecyclableWeight;
+  if (Math.abs(total - waste.actualWeight) > 0.01) {
+    throw httpError(`Recyclable + non-recyclable weight must equal actual weight (${waste.actualWeight} kg).`, 400);
+  }
+  let centerId: Types.ObjectId | null = null;
+  if (body.recyclingCenterId) {
+    const center = await RecyclingCenter.findOne({ _id: body.recyclingCenterId, isActive: true });
+    if (!center) throw httpError("Selected recycling center is unavailable or inactive.", 400);
+    if (center.acceptedCategories.length && !center.acceptedCategories.some((category) => String(category) === String(waste.category))) {
+      throw httpError("This recycling center does not accept the selected waste category.", 400);
+    }
+    centerId = center._id;
+  }
+  waste.recyclableWeight = body.recyclableWeight;
+  waste.nonRecyclableWeight = body.nonRecyclableWeight;
+  waste.recyclingCenter = centerId;
+  waste.processingNotes = body.processingNotes;
+  waste.processingStatus = body.processingStatus;
+  await request.save();
+  const updated = await CollectionRequest.findById(request._id).populate("items.recyclingCenter", "name address").lean();
+  res.json({ item: updated, message: "Recycling information saved." });
+}));
+
+operatorRouter.post("/requests/:id/complete", asyncRoute(async (req, res) => {
+  const id = idSchema.parse(req.params.id);
+  const request = await CollectionRequest.findOne({ _id: id, operator: objectId(req.user!.id), status: "PAID", paymentStatus: "PAID" });
+  if (!request) throw httpError("Paid assigned request not found.", 404);
+  const pending = request.items.filter((waste) => waste.processingStatus !== "PROCESSED");
+  if (pending.length) throw httpError(`Process every waste category before completion. ${pending.length} category/categories remain.`, 409);
+  for (const waste of request.items) {
+    if (waste.actualWeight == null || Math.abs(Number(waste.recyclableWeight ?? 0) + Number(waste.nonRecyclableWeight ?? 0) - waste.actualWeight) > 0.01) {
+      throw httpError(`Recycling weights are incomplete or invalid for ${waste.categorySnapshotName}.`, 409);
+    }
+  }
+  await transitionStatus(request, "COMPLETED", objectId(req.user!.id), "All waste categories have been processed and recycling records saved.");
+  res.json({ item: request, message: "Request marked as completed." });
 }));
 
 operatorRouter.post("/requests/:id/proof-image", (req, res, next) => {

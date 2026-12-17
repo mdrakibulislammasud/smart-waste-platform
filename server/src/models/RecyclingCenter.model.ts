@@ -1,4 +1,4 @@
-import mongoose, { type InferSchemaType } from "mongoose";
+import mongoose, { type InferSchemaType, type Model } from "mongoose";
 
 const { Schema } = mongoose;
 
@@ -16,4 +16,5 @@ const recyclingCenterSchema = new Schema(
 
 export type RecyclingCenterDocument = InferSchemaType<typeof recyclingCenterSchema>;
 export const RecyclingCenter =
-  mongoose.models.RecyclingCenter ?? mongoose.model("RecyclingCenter", recyclingCenterSchema);
+  (mongoose.models.RecyclingCenter as Model<RecyclingCenterDocument> | undefined) ??
+  mongoose.model<RecyclingCenterDocument>("RecyclingCenter", recyclingCenterSchema);
