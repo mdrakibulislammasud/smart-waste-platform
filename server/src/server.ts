@@ -11,6 +11,8 @@ import { operatorRouter } from "./routes/operator.routes.js";
 import { paymentRouter, paymentCallbackRouter } from "./routes/payment.routes.js";
 import { analyticsRouter } from "./routes/analytics.routes.js";
 import { aiRouter } from "./routes/ai.routes.js";
+import { notificationRouter } from "./routes/notification.routes.js";
+import { profileRouter } from "./routes/profile.routes.js";
 
 const app = express();
 const port = Number(process.env.PORT ?? 5000);
@@ -30,7 +32,7 @@ app.get("/", (_req, res) => {
     description: "Smart Waste Collection & Recycling Platform",
     status: "Running",
     version: "1.0.0",
-    endpoints: { health: "/health", categories: "/api/categories", requests: "/api/requests", admin: "/api/admin", payments: "/api/payments", analytics: "/api/analytics", aiChat: "/api/ai/chat" },
+    endpoints: { health: "/health", categories: "/api/categories", requests: "/api/requests", admin: "/api/admin", payments: "/api/payments", analytics: "/api/analytics", aiChat: "/api/ai/chat", notifications: "/api/notifications", profile: "/api/profile" },
   });
 });
 
@@ -51,6 +53,8 @@ app.use("/api/operator", operatorRouter);
 app.use("/api/payments", paymentRouter);
 app.use("/api/analytics", analyticsRouter);
 app.use("/api/ai", aiRouter);
+app.use("/api/notifications", notificationRouter);
+app.use("/api/profile", profileRouter);
 
 app.use((error: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
   console.error(error);

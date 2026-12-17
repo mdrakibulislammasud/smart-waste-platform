@@ -36,3 +36,22 @@ export function uploadWasteImage(buffer: Buffer): Promise<{ url: string; publicI
     stream.end(buffer);
   });
 }
+
+
+export function uploadProfileImage(buffer: Buffer): Promise<{ url: string; publicId: string }> {
+  return new Promise((resolve, reject) => {
+    const stream = cloudinary.uploader.upload_stream(
+      {
+        folder: "smart-waste/profiles",
+        resource_type: "image",
+        allowed_formats: ["jpg", "jpeg", "png", "webp"],
+        transformation: [{ width: 600, height: 600, crop: "fill", gravity: "face" }],
+      },
+      (error, result) => {
+        if (error || !result) return reject(error ?? new Error("Profile image upload failed"));
+        resolve({ url: result.secure_url, publicId: result.public_id });
+      },
+    );
+    stream.end(buffer);
+  });
+}
