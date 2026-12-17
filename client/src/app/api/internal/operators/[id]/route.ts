@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
-import { ObjectId } from "mongodb";
+import { ObjectId, type Document, type Filter } from "mongodb";
 import { getMongoDb } from "@/lib/mongodb";
 export const runtime = "nodejs";
 function authorized(request: NextRequest) { const expected = process.env.INTERNAL_API_SECRET; return Boolean(expected && request.headers.get("x-internal-api-secret") === expected); }
 async function findUser(id: string) {
   const users = (await getMongoDb()).collection("user");
-  const query = { role: "operator", $or: [...(ObjectId.isValid(id) ? [{ _id: new ObjectId(id) }] : []), { _id: id }, { id }] };
+  const query: Filter<Document> = { role: "operator", $or: [...(ObjectId.isValid(id) ? [{ _id: new ObjectId(id) }] : []), { $expr: { $eq: [{ $toString: "$_id" }, id] } }, { id }] };
   return { users, query };
 }
 export async function PATCH(request: NextRequest, context: { params: Promise<{ id: string }> }) {

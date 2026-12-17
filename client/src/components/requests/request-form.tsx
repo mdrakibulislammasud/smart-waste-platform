@@ -47,7 +47,7 @@ export function RequestForm() {
 
   const selectedCategories = useMemo(() => categories.filter((category) => selected.includes(category._id)), [categories, selected]);
   const estimate = useMemo(() => selectedCategories.reduce((sum, category) => sum + category.pricePerKg * Number(drafts[category._id]?.quantity || 0), 0), [selectedCategories, drafts]);
-  const updateDraft = (id: string, patch: Partial<ItemDraft>) => setDrafts((current) => ({ ...current, [id]: { quantity: "", description: "", file: null, ...current[id], ...patch } }));
+  const updateDraft = (id: string, patch: Partial<ItemDraft>) => setDrafts((current) => ({ ...current, [id]: { ...(current[id] ?? { quantity: "", description: "", file: null }), ...patch } }));
   const toggleCategory = (id: string) => setSelected((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id]);
 
   function validateStep() {

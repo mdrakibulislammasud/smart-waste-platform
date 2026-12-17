@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { randomBytes } from "node:crypto";
-import { ObjectId } from "mongodb";
+import { ObjectId, type Document, type Filter } from "mongodb";
 import { auth } from "@/lib/auth";
 import { getMongoDb } from "@/lib/mongodb";
 
@@ -33,7 +33,7 @@ export async function POST(request: NextRequest) {
   try {
     const result = await auth.api.signUpEmail({ body: { name: body.name.trim(), email: body.email.trim().toLowerCase(), password: temporaryPassword } });
     const userId = result.user.id;
-    const userKey = { $or: [...(ObjectId.isValid(userId) ? [{ _id: new ObjectId(userId) }] : []), { _id: userId }, { id: userId }] };
+    const userKey: Filter<Document> = { role: "operator", $or: [...(ObjectId.isValid(userId) ? [{ _id: new ObjectId(userId) }] : []), { $expr: { $eq: [{ $toString: "$_id" }, userId] } }, { id: userId }] };
     const promotion = await users.updateOne(userKey, { $set: { role: "operator", phone: typeof body.phone === "string" ? body.phone.trim() : "", isActive: true } });
     if (!promotion.matchedCount) throw new Error("The Better Auth user was created but could not be promoted. Remove the incomplete account and retry.");
     return NextResponse.json({ item: { id: userId, name: body.name.trim(), email: body.email.trim().toLowerCase(), phone: body.phone ?? "", isActive: true }, temporaryPassword, message: "Operator created. Share the temporary password securely; it is shown only once." }, { status: 201 });

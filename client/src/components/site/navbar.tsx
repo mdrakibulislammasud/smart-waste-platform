@@ -8,12 +8,13 @@ import { Leaf, Menu, X, ChevronDown, LayoutDashboard, LogOut, UserRound, Recycle
 import { authClient } from "@/lib/auth-client";
 import { ROLE_HOME, isUserRole } from "@/lib/role-routing";
 
-const links = [{ href: "/", label: "Home" }, { href: "/services", label: "Services" }, { href: "/waste-categories", label: "Waste categories" }];
+const links = [{ href: "/", label: "Home" }, { href: "/services", label: "Services" }, { href: "/waste-categories", label: "Waste categories" }, { href: "/chat", label: "AI assistant" }];
 export function Navbar() {
   const pathname = usePathname(); const router = useRouter();
   const { data: session, isPending } = authClient.useSession();
   const [mobileOpen, setMobileOpen] = useState(false); const [profileOpen, setProfileOpen] = useState(false);
-  const role = session?.user && isUserRole((session.user as { role?: unknown }).role) ? (session.user as { role: "customer" | "operator" | "admin" }).role : "customer";
+  const roleValue: unknown = session?.user.role;
+  const role = isUserRole(roleValue) ? roleValue : "customer";
   const dashboardHref = ROLE_HOME[role];
   const signOut = async () => { await authClient.signOut(); setProfileOpen(false); router.push("/"); router.refresh(); };
   return <header className="sticky top-0 z-50 border-b border-emerald-950/5 bg-white/90 backdrop-blur-xl">
