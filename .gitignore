@@ -1,13 +1,38 @@
+# Dependencies
 node_modules/
+
+# Next.js
 .next/
+out/
+
+# Build output
 dist/
+build/
+
+# Environment variables
 .env
-.env.local
-.env.*.local
+.env.*
 !.env.example
+!.env.*.example
+
+# Coverage and logs
 coverage/
 *.log
-.DS_Store
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
 
-# TypeScript build cache
+# TypeScript
 *.tsbuildinfo
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Editor
+.vscode/
+.idea/
+
+# Temporary files
+*.tmp
+*.bak
