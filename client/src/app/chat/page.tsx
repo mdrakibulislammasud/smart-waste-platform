@@ -428,12 +428,11 @@ export default function ChatPage() {
                   <Bot size={18} />
                 </span>
 
-                <div className="flex items-center gap-3 rounded-2xl rounded-bl-md border border-slate-100 bg-white px-4 py-3.5 text-sm text-slate-500 shadow-sm">
-                  <Loader2
-                    size={16}
-                    className="animate-spin text-emerald-600"
-                  />
-                  <span>Thinking of the best answer...</span>
+                <div className="w-full max-w-sm rounded-2xl rounded-bl-md border border-slate-100 bg-white p-4 shadow-sm" role="status" aria-label="Assistant is preparing a response">
+                  <span className="mb-3 block text-xs font-semibold text-emerald-700">Preparing your answer…</span>
+                  <div className="h-3 w-4/5 animate-pulse rounded bg-slate-200" />
+                  <div className="mt-2 h-3 w-full animate-pulse rounded bg-slate-100" />
+                  <div className="mt-2 h-3 w-2/3 animate-pulse rounded bg-slate-100" />
                 </div>
               </div>
             )}
