@@ -1,4 +1,5 @@
 import dotenv from "dotenv";
+import type { ObjectId } from "mongodb";
 
 dotenv.config({ path: ".env.local" });
 
@@ -20,15 +21,15 @@ async function seedAdmin() {
     import("../src/lib/mongodb.js"),
   ]);
   const db = await getMongoDb();
-  const users = db.collection("user");
-  let user = await users.findOne<{ _id: unknown; email: string; role?: string }>({ email });
+  const users = db.collection<{ _id: ObjectId; email: string; role?: string }>("user");
+  let user = await users.findOne({ email });
 
   if (!user) {
     const created = await auth.api.signUpEmail({
-      body: { name, email, password },
+      body: { name, email: email!, password: password! },
     });
     if (!created?.user?.id) throw new Error("Better Auth did not return the newly created admin user.");
-    user = await users.findOne<{ _id: unknown; email: string; role?: string }>({ email });
+    user = await users.findOne({ email });
   }
 
   if (!user) throw new Error("Could not locate the admin user in the Better Auth user collection.");
