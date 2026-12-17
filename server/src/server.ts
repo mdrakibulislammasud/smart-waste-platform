@@ -17,7 +17,7 @@ import { profileRouter } from "./routes/profile.routes.js";
 const app = express();
 const port = Number(process.env.PORT ?? 5000);
 
-app.use(helmet as unknown as express.RequestHandler);
+app.use((helmet as unknown as () => express.RequestHandler)());
 app.use(
   cors({
     origin: process.env.CLIENT_URL ?? "http://localhost:3000",
