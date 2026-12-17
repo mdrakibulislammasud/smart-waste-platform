@@ -1,0 +1,2 @@
+import { Skeleton } from "@/components/ui/skeleton";
+export default function Loading() { return <main className="mx-auto flex min-h-[70vh] max-w-5xl flex-col px-4 py-8 sm:px-6" aria-label="Loading AI chat" aria-busy="true"><Skeleton className="h-9 w-56"/><div className="mt-8 flex-1 space-y-5 rounded-3xl border bg-white p-5"><Skeleton className="h-16 w-3/4"/><Skeleton className="ml-auto h-16 w-2/3"/><Skeleton className="h-16 w-3/4"/></div><Skeleton className="mt-4 h-14 w-full rounded-2xl"/></main>; }
