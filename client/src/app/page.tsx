@@ -1,9 +1,9 @@
 
+import Image from "next/image";
 import Link from "next/link";
 import {
   ArrowRight,
   ArrowUpRight,
-  Clock3,
   Leaf,
   Recycle,
   ShieldCheck,
@@ -20,18 +20,30 @@ import { CategoryBrowser } from "@/components/categories/category-browser";
 const services = [
   {
     icon: Truck,
+    number: "01",
+    type: "PICKUP SERVICE",
+    image: "/images/service-doorstep.webp",
+    imageAlt: "EcoCycle worker collecting recyclable waste at a home",
     title: "Doorstep collection",
-    text: "Schedule a convenient pickup and let our collection team handle the heavy lifting.",
+    text: "Book a pickup from your home or business. Our collection team comes to you, so responsible disposal feels effortless.",
   },
   {
     icon: Recycle,
+    number: "02",
+    type: "RECYCLING PROCESS",
+    image: "/images/service-sorting.webp",
+    imageAlt: "Paper, plastic, glass and metal sorted into recycling bins",
     title: "Responsible sorting",
-    text: "Materials are sorted by type so reusable resources can return to the circular economy.",
+    text: "Collected materials are separated by type to help reusable resources return to the circular economy.",
   },
   {
     icon: Wallet,
+    number: "03",
+    type: "CLEAR & FAIR RATES",
+    image: "/images/service-pricing.webp",
+    imageAlt: "Recyclable materials weighed and recorded digitally",
     title: "Transparent pricing",
-    text: "See category rates upfront and receive a final charge based on verified collected weight.",
+    text: "See category rates before requesting. Your final charge is based on the weight verified by the operator.",
   },
 ];
 
@@ -83,13 +95,14 @@ const benefits = [
 
 export default function HomePage() {
   return (
-    <main className="overflow-hidden">
+    <main className="overflow-hidden bg-white">
       {/* 1. Hero */}
       <section className="relative isolate overflow-hidden bg-[#f2f8f1]">
         <div
           aria-hidden="true"
           className="absolute -right-40 -top-44 -z-10 size-[36rem] rounded-full bg-emerald-200/45 blur-3xl"
         />
+
         <div
           aria-hidden="true"
           className="absolute -bottom-56 -left-40 -z-10 size-[30rem] rounded-full bg-lime-100/70 blur-3xl"
@@ -122,7 +135,10 @@ export default function HomePage() {
                 className="group inline-flex min-h-14 items-center justify-center gap-3 rounded-full bg-emerald-700 px-7 py-4 text-sm font-extrabold text-white shadow-xl shadow-emerald-900/15 transition duration-200 hover:-translate-y-1 hover:bg-emerald-800 hover:shadow-2xl hover:shadow-emerald-900/20 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-500/25"
               >
                 Request Waste Pickup
-                <ArrowRight size={18} className="transition-transform group-hover:translate-x-1" />
+                <ArrowRight
+                  size={18}
+                  className="transition-transform group-hover:translate-x-1"
+                />
               </Link>
 
               <Link
@@ -134,15 +150,18 @@ export default function HomePage() {
               </Link>
             </div>
 
+            {/* Hero trust features - kept only once */}
             <div className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-emerald-900/10 pt-6 text-xs font-semibold text-slate-600 sm:mt-12">
               <span className="inline-flex items-center gap-2">
                 <ShieldCheck size={16} className="text-emerald-700" />
                 Verified collection
               </span>
+
               <span className="inline-flex items-center gap-2">
                 <Recycle size={16} className="text-emerald-700" />
                 Responsible recycling
               </span>
+
               <span className="inline-flex items-center gap-2">
                 <Leaf size={16} className="text-emerald-700" />
                 Cleaner communities
@@ -158,20 +177,22 @@ export default function HomePage() {
 
             <div className="relative overflow-hidden rounded-[2rem] border border-white/70 bg-white p-2.5 shadow-[0_28px_80px_-30px_rgba(6,78,59,0.35)] sm:rounded-[2.5rem] sm:p-3">
               <div className="relative overflow-hidden rounded-[1.5rem] sm:rounded-[2rem]">
-                <img
+                <Image
                   src="/images/hero-recycling.webp"
                   alt="Recyclable materials being sorted for responsible waste management"
-                  loading="eager"
-                  fetchPriority="high"
-                  decoding="async"
+                  width={1600}
+                  height={1067}
+                  priority
                   className="h-[330px] w-full object-cover sm:h-[470px] lg:h-[500px]"
                 />
+
                 <div className="absolute inset-0 bg-gradient-to-t from-[#092c20]/75 via-[#092c20]/5 to-transparent" />
 
                 <div className="absolute bottom-5 left-5 right-5 text-white sm:bottom-8 sm:left-8 sm:right-8">
                   <p className="text-xs font-bold uppercase tracking-[.2em] text-emerald-100">
                     Small actions. Lasting impact.
                   </p>
+
                   <p className="mt-2 max-w-sm text-2xl font-black leading-tight tracking-tight sm:text-3xl">
                     Make every pickup count.
                   </p>
@@ -183,9 +204,11 @@ export default function HomePage() {
               <span className="grid size-9 place-items-center rounded-xl bg-emerald-100 text-emerald-800">
                 <Truck size={19} />
               </span>
+
               <p className="mt-3 text-xs font-semibold text-slate-500">
                 Collection made easy
               </p>
+
               <p className="mt-1 text-sm font-extrabold text-[#102b20]">
                 From your doorstep to a better tomorrow.
               </p>
@@ -195,10 +218,12 @@ export default function HomePage() {
               <span className="grid size-11 place-items-center rounded-xl bg-emerald-100 text-emerald-800">
                 <Sprout size={23} />
               </span>
+
               <div>
                 <p className="text-[11px] font-semibold text-slate-500">
                   Your waste, reimagined
                 </p>
+
                 <p className="text-sm font-extrabold text-emerald-900">
                   Give it a second life
                 </p>
@@ -208,105 +233,94 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 2. Trust strip */}
-      <section className="border-y bg-white">
-        <div className="container-page grid gap-6 py-8 sm:grid-cols-3">
-          <div className="flex items-center gap-3">
-            <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-800">
-              <Clock3 />
-            </span>
-
-            <div>
-              <p className="font-bold">Convenient scheduling</p>
-              <p className="text-xs text-slate-500">
-                Choose a time that works
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-3">
-            <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-800">
-              <ShieldCheck />
-            </span>
-
-            <div>
-              <p className="font-bold">Verified collection</p>
-              <p className="text-xs text-slate-500">
-                Transparent weighing process
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-3">
-            <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-800">
-              <Recycle />
-            </span>
-
-            <div>
-              <p className="font-bold">Responsible recycling</p>
-              <p className="text-xs text-slate-500">
-                Resources kept in circulation
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* 3. Services */}
+      {/* 2. Services - Original image card design preserved */}
       <section className="section-pad">
         <div className="container-page">
-          <div className="max-w-2xl">
-            <p className="eyebrow">What we do</p>
+          <div className="flex flex-col justify-between gap-5 md:flex-row md:items-end">
+            <div className="max-w-2xl">
+              <p className="eyebrow">Collection made simple</p>
 
-            <h2 className="mt-4 text-3xl font-black tracking-tight sm:text-5xl">
-              A better waste journey,{" "}
-              <span className="text-emerald-700">
-                from start to finish.
-              </span>
-            </h2>
-
-            <p className="mt-5 leading-7 text-slate-500">
-              Simple, dependable services that help households and communities
-              make responsible waste management part of everyday life.
-            </p>
-          </div>
-
-          <div className="mt-12 grid gap-5 md:grid-cols-3">
-            {services.map(({ icon: Icon, title, text }, index) => (
-              <div
-                key={title}
-                className="rounded-[1.7rem] border bg-white p-6 transition hover:-translate-y-1 hover:shadow-xl hover:shadow-emerald-950/5 sm:p-8"
-              >
-                <span className="grid size-14 place-items-center rounded-2xl bg-emerald-50 text-emerald-800">
-                  <Icon size={25} />
+              <h2 className="mt-4 text-3xl font-black tracking-tight text-[#14291f] sm:text-5xl">
+                A better waste journey,{" "}
+                <span className="text-emerald-700">
+                  from start to finish.
                 </span>
+              </h2>
 
-                <p className="mt-7 text-xs font-bold text-emerald-700">
-                  0{index + 1}
-                </p>
+              <p className="mt-5 max-w-xl leading-7 text-slate-500">
+                One connected platform to request a pickup, coordinate
+                collection and make responsible recycling easier.
+              </p>
+            </div>
 
-                <h3 className="mt-2 text-xl font-extrabold">{title}</h3>
-
-                <p className="mt-3 text-sm leading-7 text-slate-500">
-                  {text}
-                </p>
-              </div>
-            ))}
-          </div>
-
-          <div className="mt-8">
             <Link
               href="/services"
-              className="inline-flex items-center gap-2 text-sm font-bold text-emerald-800 hover:text-emerald-600"
+              className="inline-flex items-center gap-2 text-sm font-bold text-emerald-800 hover:gap-3"
             >
-              Discover all services
-              <ArrowUpRight size={17} />
+              View all services <ArrowUpRight size={17} />
             </Link>
+          </div>
+
+          <div className="mt-12 grid gap-6 md:grid-cols-3">
+            {services.map(
+              ({ icon: Icon, number, type, image, imageAlt, title, text }) => (
+                <article
+                  key={number}
+                  className="group overflow-hidden rounded-[1.8rem] border border-emerald-950/10 bg-white shadow-[0_12px_38px_rgba(15,50,30,.06)] transition duration-300 hover:-translate-y-2 hover:border-emerald-300 hover:shadow-[0_26px_60px_rgba(15,70,40,.14)]"
+                >
+                  <div className="relative h-56 overflow-hidden bg-emerald-50 sm:h-60">
+                    <Image
+                      src={image}
+                      alt={imageAlt}
+                      width={900}
+                      height={1100}
+                      className="h-full w-full object-cover transition duration-700 group-hover:scale-105"
+                    />
+
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#082d20]/65 via-transparent to-black/5" />
+
+                    <span className="absolute left-5 top-5 rounded-full border border-white/40 bg-white/90 px-3 py-1.5 text-[10px] font-extrabold tracking-[.16em] text-emerald-900 shadow-sm backdrop-blur">
+                      {type}
+                    </span>
+
+                    <span className="absolute bottom-4 right-5 text-4xl font-black tracking-tight text-white/85 drop-shadow">
+                      {number}
+                    </span>
+                  </div>
+
+                  <div className="p-6 sm:p-7">
+                    <div className="flex items-center gap-3">
+                      <span className="grid size-11 place-items-center rounded-2xl bg-emerald-50 text-emerald-800 transition group-hover:bg-emerald-800 group-hover:text-white">
+                        <Icon size={21} />
+                      </span>
+
+                      <h3 className="text-lg font-extrabold tracking-tight text-slate-900 sm:text-xl">
+                        {title}
+                      </h3>
+                    </div>
+
+                    <p className="mt-4 text-sm leading-7 text-slate-500">
+                      {text}
+                    </p>
+
+                    <div className="mt-6 flex items-center justify-between border-t border-slate-100 pt-4">
+                      <span className="text-xs font-bold text-emerald-800">
+                        EcoCycle service
+                      </span>
+
+                      <span className="grid size-9 place-items-center rounded-full bg-emerald-50 text-emerald-800 transition group-hover:translate-x-1 group-hover:bg-emerald-800 group-hover:text-white">
+                        <ArrowUpRight size={17} />
+                      </span>
+                    </div>
+                  </div>
+                </article>
+              ),
+            )}
           </div>
         </div>
       </section>
 
-      {/* 4. Categories */}
+      {/* 3. Categories */}
       <section className="section-pad bg-[#f5f9f4]">
         <div className="container-page">
           <div className="mb-12 flex flex-col justify-between gap-5 md:flex-row md:items-end">
@@ -330,8 +344,7 @@ export default function HomePage() {
               href="/waste-categories"
               className="inline-flex items-center gap-2 text-sm font-bold text-emerald-800 hover:text-emerald-600"
             >
-              All waste categories
-              <ArrowUpRight size={17} />
+              All waste categories <ArrowUpRight size={17} />
             </Link>
           </div>
 
@@ -339,7 +352,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 5. How it works */}
+      {/* 4. How it works */}
       <section id="how-it-works" className="section-pad scroll-mt-24">
         <div className="container-page">
           <div className="mx-auto max-w-2xl text-center">
@@ -385,7 +398,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 6. About Us / Why choose */}
+      {/* 5. About Us / Why choose */}
       <section
         id="about-us"
         className="section-pad scroll-mt-24 bg-[#102b20] text-white"
@@ -413,8 +426,7 @@ export default function HomePage() {
               href="/services"
               className="mt-8 inline-flex items-center gap-2 rounded-full bg-emerald-400 px-6 py-3.5 text-sm font-bold text-emerald-950 transition hover:bg-emerald-300"
             >
-              Explore our approach
-              <ArrowRight size={17} />
+              Explore our approach <ArrowRight size={17} />
             </Link>
           </div>
 
@@ -437,7 +449,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 7. Impact */}
+      {/* 6. Impact */}
       <section className="section-pad">
         <div className="container-page grid items-center gap-12 lg:grid-cols-[.9fr_1.1fr]">
           <div className="overflow-hidden rounded-[2rem]">
@@ -476,7 +488,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 8. Call to action */}
+      {/* 7. Call to action */}
       <section className="pb-16 sm:pb-20">
         <div className="container-page">
           <div className="relative overflow-hidden rounded-[2rem] bg-emerald-700 px-6 py-14 text-center text-white sm:rounded-[2.5rem] sm:px-14">
@@ -502,8 +514,7 @@ export default function HomePage() {
                 href="/sign-up"
                 className="mt-8 inline-flex items-center justify-center gap-2 rounded-full bg-white px-7 py-4 text-sm font-extrabold text-emerald-800 transition hover:-translate-y-1"
               >
-                Get started today
-                <ArrowUpRight size={17} />
+                Get started today <ArrowUpRight size={17} />
               </Link>
             </div>
           </div>
