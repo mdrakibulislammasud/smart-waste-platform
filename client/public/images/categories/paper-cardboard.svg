@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="240" viewBox="0 0 320 240" role="img" aria-label="Paper & Cardboard recycling category illustration">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#FFF0D8"/><stop offset="1" stop-color="#fff"/></linearGradient></defs>
+<rect width="320" height="240" rx="24" fill="url(#g)"/>
+<circle cx="160" cy="125" r="92" fill="#fff" opacity=".48"/>
+<path d="M83 105l60-25 68 27-61 27z" fill="#F6C978" stroke="#B7791F" stroke-width="6" stroke-linejoin="round"/><path d="M83 105v76l67 31v-78z" fill="#E8B45B" stroke="#B7791F" stroke-width="6" stroke-linejoin="round"/><path d="M150 134l61-27v75l-61 30z" fill="#D99B3D" stroke="#B7791F" stroke-width="6" stroke-linejoin="round"/><path d="M122 89l27 12 25-10" fill="none" stroke="#B7791F" stroke-width="5"/>
+<path d="M45 45a14 14 0 0 1 14-14h20" fill="none" stroke="#B7791F" stroke-width="5" stroke-linecap="round" opacity=".3"/>
+<path d="M242 195a14 14 0 0 1 14 14v2" fill="none" stroke="#B7791F" stroke-width="5" stroke-linecap="round" opacity=".3"/>
+</svg>

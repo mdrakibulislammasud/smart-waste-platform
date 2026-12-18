@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="240" viewBox="0 0 320 240" role="img" aria-label="Plastic recycling category illustration">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#DDF7E8"/><stop offset="1" stop-color="#fff"/></linearGradient></defs>
+<rect width="320" height="240" rx="24" fill="url(#g)"/>
+<circle cx="160" cy="125" r="92" fill="#fff" opacity=".48"/>
+<path d="M102 91h72l-5 112a13 13 0 0 1-13 12h-36a13 13 0 0 1-13-12z" fill="#fff" stroke="#16865A" stroke-width="7"/><path d="M120 77h36v15h-36z" rx="4" fill="#16865A"/><path d="M126 63h24v14h-24z" fill="#16865A"/><path d="M113 145c16 12 34 12 50 0" fill="none" stroke="#8BD8B0" stroke-width="8" stroke-linecap="round"/><path d="M135 161l-9 15h18z" fill="#16865A"/>
+<path d="M45 45a14 14 0 0 1 14-14h20" fill="none" stroke="#16865A" stroke-width="5" stroke-linecap="round" opacity=".3"/>
+<path d="M242 195a14 14 0 0 1 14 14v2" fill="none" stroke="#16865A" stroke-width="5" stroke-linecap="round" opacity=".3"/>
+</svg>

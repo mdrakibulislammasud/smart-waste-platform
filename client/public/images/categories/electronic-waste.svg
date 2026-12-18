@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="240" viewBox="0 0 320 240" role="img" aria-label="E-waste recycling category illustration">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#E8E7FF"/><stop offset="1" stop-color="#fff"/></linearGradient></defs>
+<rect width="320" height="240" rx="24" fill="url(#g)"/>
+<circle cx="160" cy="125" r="92" fill="#fff" opacity=".48"/>
+<rect x="79" y="87" width="122" height="90" rx="12" fill="#fff" stroke="#6554C0" stroke-width="7"/><rect x="91" y="99" width="98" height="65" rx="5" fill="#B8B1F5"/><path d="M139 177v20m-29 0h58" stroke="#6554C0" stroke-width="8" stroke-linecap="round"/><path d="M128 119l-10 18h17l-5 18 20-25h-17l6-11z" fill="#6554C0"/><path d="M188 70l13 13m-13 0l13-13" stroke="#9C92E8" stroke-width="6" stroke-linecap="round"/>
+<path d="M45 45a14 14 0 0 1 14-14h20" fill="none" stroke="#6554C0" stroke-width="5" stroke-linecap="round" opacity=".3"/>
+<path d="M242 195a14 14 0 0 1 14 14v2" fill="none" stroke="#6554C0" stroke-width="5" stroke-linecap="round" opacity=".3"/>
+</svg>
