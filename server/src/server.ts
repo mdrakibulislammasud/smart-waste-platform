@@ -13,7 +13,6 @@ import { analyticsRouter } from "./routes/analytics.routes.js";
 import { aiRouter } from "./routes/ai.routes.js";
 import { notificationRouter } from "./routes/notification.routes.js";
 import { profileRouter } from "./routes/profile.routes.js";
-import { ZodError } from "zod";
 
 const app = express();
 const port = Number(process.env.PORT ?? 5000);
@@ -113,15 +112,11 @@ app.use(
       "status" in error &&
       typeof error.status === "number"
         ? error.status
-        : error instanceof ZodError
-          ? 400
-          : 500;
+        : 400;
 
-    const safeMessage = status >= 500 && process.env.NODE_ENV === "production"
-      ? "An unexpected server error occurred. Please try again later."
-      : error instanceof Error ? error.message : "Request failed.";
-
-    res.status(status).json({ message: safeMessage });
+    res.status(status).json({
+      message: error instanceof Error ? error.message : "Request failed.",
+    });
   },
 );
 
