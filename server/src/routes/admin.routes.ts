@@ -43,14 +43,38 @@ function handleMulter(req: Request, res: Response, next: NextFunction) {
 const requestIdSchema = z.string().refine((value) => Types.ObjectId.isValid(value), "Invalid request id.");
 const assignmentInput = z.object({ operatorId: z.string().refine((value) => Types.ObjectId.isValid(value), "Select a valid operator.") });
 adminRouter.get("/requests", asyncRoute(async (req, res) => {
-  const q = z.object({ search: z.string().trim().max(100).default(""), status: z.string().optional() }).parse(req.query);
+  const q = z.object({
+    search: z.string().trim().max(100).default(""),
+    status: z.enum(["all", "REQUESTED", "APPROVED", "REJECTED", "SCHEDULED", "COLLECTED", "AWAITING_PAYMENT", "PAID", "COMPLETED", "CANCELLED"]).default("all"),
+    paymentStatus: z.enum(["all", "UNPAID", "PENDING", "PAID", "FAILED"]).default("all"),
+    page: z.coerce.number().int().min(1).default(1),
+    limit: z.coerce.number().int().min(1).max(50).default(10),
+  }).parse(req.query);
   const filter: Record<string, unknown> = {};
-  if (q.status && q.status !== "all") filter.status = q.status;
-  if (q.search) filter.requestNumber = { $regex: escapeRegex(q.search), $options: "i" };
-  const items = await CollectionRequest.find(filter).populate("area", "name cityOrDistrict").populate("items.recyclingCenter", "name address").sort({ createdAt: -1 }).limit(200).lean();
+  if (q.status !== "all") filter.status = q.status;
+  if (q.paymentStatus !== "all") filter.paymentStatus = q.paymentStatus;
   const db = mongoose.connection.db;
-  const operators = db ? await db.collection("user").find({ role: "operator", isActive: { $ne: false } }, { projection: { name: 1, email: 1, phone: 1 } }).sort({ name: 1 }).toArray() : [];
-  res.json({ items, operators: operators.map((u) => ({ id: String(u._id), name: String(u.name ?? "Operator"), email: String(u.email ?? "") })) });
+  if (q.search) {
+    const safe = escapeRegex(q.search);
+    const customers = db ? await db.collection("user").find({ name: { $regex: safe, $options: "i" } }, { projection: { _id: 1 }, limit: 200 }).toArray() : [];
+    filter.$or = [
+      { requestNumber: { $regex: safe, $options: "i" } },
+      { customer: { $in: customers.map((customer) => customer._id) } },
+    ];
+  }
+  const [items, total, operators] = await Promise.all([
+    CollectionRequest.find(filter).populate("area", "name cityOrDistrict").populate("items.recyclingCenter", "name address").sort({ createdAt: -1 }).skip((q.page - 1) * q.limit).limit(q.limit).lean(),
+    CollectionRequest.countDocuments(filter),
+    db ? db.collection("user").find({ role: "operator", isActive: { $ne: false } }, { projection: { name: 1, email: 1, phone: 1 } }).sort({ name: 1 }).toArray() : Promise.resolve([]),
+  ]);
+  const customerIds = items.map((item) => item.customer);
+  const customers = db && customerIds.length ? await db.collection("user").find({ _id: { $in: customerIds } }, { projection: { name: 1 } }).toArray() : [];
+  const customerNames = new Map(customers.map((customer) => [String(customer._id), String(customer.name ?? "Customer")]));
+  res.json({
+    items: items.map((item) => ({ ...item, customerName: customerNames.get(String(item.customer)) ?? "Customer" })),
+    operators: operators.map((u) => ({ id: String(u._id), name: String(u.name ?? "Operator"), email: String(u.email ?? "") })),
+    pagination: { page: q.page, limit: q.limit, total, totalPages: Math.ceil(total / q.limit) },
+  });
 }));
 adminRouter.post("/requests/:id/approve", asyncRoute(async (req, res) => {
   const id = requestIdSchema.parse(req.params.id); const { operatorId } = assignmentInput.parse(req.body);

@@ -1,5 +1,6 @@
 import type { NextFunction, Request, Response } from "express";
 import { createRemoteJWKSet, jwtVerify } from "jose";
+import mongoose, { Types } from "mongoose";
 
 export type AppRole = "admin" | "operator" | "customer";
 
@@ -30,12 +31,28 @@ export async function authenticateBearerToken(
     });
 
     const id = typeof payload.sub === "string" ? payload.sub : payload.id;
-    if (typeof id !== "string" || !isAppRole(payload.role) || payload.isActive === false) {
+    if (typeof id !== "string" || !Types.ObjectId.isValid(id) || !isAppRole(payload.role) || payload.isActive === false) {
       res.status(401).json({ message: "The access token is missing a valid user identity or role." });
       return;
     }
 
-    req.user = { id, role: payload.role };
+    // JWT claims can outlive an Admin's account deactivation or role change.
+    // Re-check the authoritative Better Auth user record on every API request.
+    const db = mongoose.connection.db;
+    if (!db) {
+      res.status(503).json({ message: "Authentication service is temporarily unavailable." });
+      return;
+    }
+    const user = await db.collection("user").findOne(
+      { _id: new Types.ObjectId(id) },
+      { projection: { role: 1, isActive: 1 } },
+    );
+    if (!user || user.isActive === false || !isAppRole(user.role) || user.role !== payload.role) {
+      res.status(401).json({ message: "This account is inactive or its access permissions have changed. Please sign in again." });
+      return;
+    }
+
+    req.user = { id, role: user.role };
     next();
   } catch {
     res.status(401).json({ message: "Invalid or expired access token." });

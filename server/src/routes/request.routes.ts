@@ -1,4 +1,4 @@
-﻿import { Router, type NextFunction, type Request, type Response } from "express";
+import { Router, type NextFunction, type Request, type Response } from "express";
 import multer from "multer";
 import { fileTypeFromBuffer } from "file-type";
 import { randomBytes } from "node:crypto";
@@ -25,9 +25,10 @@ const requestInput = z.object({
     categoryId: z.string().refine((value) => Types.ObjectId.isValid(value), "Invalid category."),
     estimatedWeight: z.number().positive().max(100_000),
     description: z.string().trim().max(500).optional().default(""),
-    wasteImage: z.string().url().max(2000).optional().default(""),
+    wasteImage: z.union([z.literal(""), z.string().url().max(2000)]).optional().default(""),
   })).min(1).max(30),
   areaId: z.string().refine((value) => Types.ObjectId.isValid(value), "Select a valid service area."),
+  pickupDistrict: z.string().trim().min(2).max(120),
   pickupAddress: z.string().trim().min(8).max(1000),
   preferredDate: z.string().datetime(),
   preferredTimeSlot: z.string().trim().min(2).max(80),
@@ -41,6 +42,9 @@ const listQuery = z.object({
 
 function httpError(message: string, status: number) {
   return Object.assign(new Error(message), { status });
+}
+function normalizeDistrict(value: string): string {
+  return value.normalize("NFKC").trim().toLowerCase().replace(/\s+/g, " ");
 }
 function requestNumber() {
   const date = new Date();
@@ -87,6 +91,9 @@ requestRouter.post("/", asyncRoute(async (req, res) => {
     Category.find({ _id: { $in: [...new Set(input.items.map((item) => item.categoryId))] }, isActive: true }).lean(),
   ]);
   if (!area) throw httpError("This service area is no longer active. Please choose another area.", 400);
+  if (normalizeDistrict(area.cityOrDistrict) !== normalizeDistrict(input.pickupDistrict)) {
+    throw httpError("The selected service area does not match your pickup district. Please reselect your district.", 400);
+  }
   if (categories.length !== new Set(input.items.map((item) => item.categoryId)).size) {
     throw httpError("One or more selected waste categories are unavailable. Refresh and try again.", 400);
   }

@@ -19,9 +19,40 @@ const objectId = (id: string) => new Types.ObjectId(id);
 const httpError = (message: string, status: number) => Object.assign(new Error(message), { status });
 
 operatorRouter.get("/requests", asyncRoute(async (req, res) => {
-  const items = await CollectionRequest.find({ operator: objectId(req.user!.id) })
-    .populate("area", "name cityOrDistrict").sort({ createdAt: -1 }).lean();
-  res.json({ items });
+  const query = z.object({
+    search: z.string().trim().max(100).default(""),
+    status: z.enum(["all", "REQUESTED", "APPROVED", "REJECTED", "SCHEDULED", "COLLECTED", "AWAITING_PAYMENT", "PAID", "COMPLETED", "CANCELLED"]).default("all"),
+    sort: z.enum(["newest", "oldest"]).default("newest"),
+    page: z.coerce.number().int().min(1).default(1),
+    limit: z.coerce.number().int().min(1).max(50).default(10),
+  }).safeParse(req.query);
+  if (!query.success) throw httpError("Invalid request filters.", 400);
+  const { search, status, sort, page, limit } = query.data;
+  const filter: Record<string, unknown> = { operator: objectId(req.user!.id) };
+  if (status !== "all") filter.status = status;
+  if (search) {
+    const safe = search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const db = mongoose.connection.db;
+    const matchingUsers = db ? await db.collection("user").find(
+      { name: { $regex: safe, $options: "i" } }, { projection: { _id: 1 }, limit: 200 },
+    ).toArray() : [];
+    filter.$or = [
+      { requestNumber: { $regex: safe, $options: "i" } },
+      { customer: { $in: matchingUsers.map((user) => user._id) } },
+    ];
+  }
+  const [items, total] = await Promise.all([
+    CollectionRequest.find(filter).populate("area", "name cityOrDistrict")
+      .sort({ createdAt: sort === "oldest" ? 1 : -1 }).skip((page - 1) * limit).limit(limit).lean(),
+    CollectionRequest.countDocuments(filter),
+  ]);
+  const db = mongoose.connection.db;
+  const customerIds = items.map((item) => item.customer);
+  const customers = db && customerIds.length ? await db.collection("user").find(
+    { _id: { $in: customerIds } }, { projection: { name: 1 } },
+  ).toArray() : [];
+  const names = new Map(customers.map((customer) => [String(customer._id), String(customer.name ?? "Customer")]));
+  res.json({ items: items.map((item) => ({ ...item, customerName: names.get(String(item.customer)) ?? "Customer" })), pagination: { page, limit, total, totalPages: Math.ceil(total / limit) } });
 }));
 
 operatorRouter.get("/requests/:id", asyncRoute(async (req, res) => {
