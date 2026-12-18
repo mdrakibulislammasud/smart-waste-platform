@@ -1,3 +1,272 @@
+
+"use client";
+
 import Link from "next/link";
-import { Leaf, ArrowUpRight, Mail, MapPin } from "lucide-react";
-export function Footer() { return <footer className="bg-[#102b20] text-white"><div className="container-page grid gap-12 py-16 md:grid-cols-[1.5fr_1fr_1fr_1.2fr]"><div><Link href="/" className="inline-flex items-center gap-2 text-2xl font-extrabold"><span className="grid size-10 place-items-center rounded-2xl bg-emerald-500"><Leaf/></span>ecocycle</Link><p className="mt-5 max-w-sm text-sm leading-7 text-emerald-100/70">A cleaner tomorrow starts with the choices we make today. Let’s make responsible waste collection simple for every community.</p><p className="mt-6 text-xs font-semibold tracking-widest text-emerald-300">LESS WASTE. MORE LIFE.</p></div><div><h3 className="font-bold">Explore</h3><div className="mt-5 grid gap-3 text-sm text-emerald-100/70"><Link href="/services" className="hover:text-white">Our services</Link><Link href="/waste-categories" className="hover:text-white">Waste categories</Link><Link href="/sign-up" className="hover:text-white">Create account</Link></div></div><div><h3 className="font-bold">Your account</h3><div className="mt-5 grid gap-3 text-sm text-emerald-100/70"><Link href="/sign-in" className="hover:text-white">Sign in</Link><Link href="/dashboard" className="hover:text-white">Customer dashboard</Link><Link href="/services#how-it-works" className="hover:text-white">How it works</Link></div></div><div><h3 className="font-bold">Get in touch</h3><div className="mt-5 grid gap-4 text-sm text-emerald-100/70"><p className="flex items-center gap-3"><Mail size={16}/> Contact support through your account</p><p className="flex items-center gap-3"><MapPin size={16}/> Built for local communities</p></div></div></div><div className="border-t border-white/10"><div className="container-page flex flex-col justify-between gap-3 py-5 text-xs text-emerald-100/50 sm:flex-row"><span>© {new Date().getFullYear()} EcoCycle. Built for a greener Bangladesh.</span><span className="flex items-center gap-1">Designed for a better planet <ArrowUpRight size={13}/></span></div></div></footer>; }
+import { useEffect, useState } from "react";
+import {
+  ArrowUpRight,
+  Facebook,
+  Instagram,
+  Leaf,
+  Linkedin,
+  Mail,
+  MapPin,
+  Phone,
+  Youtube,
+} from "lucide-react";
+import { authClient } from "@/lib/auth-client";
+import { ROLE_HOME, isUserRole } from "@/lib/role-routing";
+
+type Category = { _id: string; name: string };
+type SocialLink = {
+  label: string;
+  href: string;
+  icon: typeof Facebook;
+};
+
+const socialLinks: SocialLink[] = [
+  {
+    label: "Facebook",
+    href: "https://www.facebook.com/",
+    icon: Facebook,
+  },
+  {
+    label: "Instagram",
+    href: "https://www.instagram.com/",
+    icon: Instagram,
+  },
+  {
+    label: "LinkedIn",
+    href: "https://www.linkedin.com/",
+    icon: Linkedin,
+  },
+  {
+    label: "YouTube",
+    href: "https://www.youtube.com/",
+    icon: Youtube,
+  },
+];
+
+const linkClass =
+  "w-fit transition-colors duration-200 hover:text-white";
+
+const supportEmail = "support@ecocycle.example";
+const supportPhone = "+880 1700-000000";
+
+export function Footer() {
+  const { data: session } = authClient.useSession();
+  const [categories, setCategories] = useState<Category[]>([]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    fetch("/api/categories", {
+      signal: controller.signal,
+      cache: "no-store",
+    })
+      .then(async (response) => {
+        if (!response.ok) return [];
+
+        const payload = await response.json().catch(() => null);
+
+        return Array.isArray(payload?.items)
+          ? (payload.items as Category[])
+          : [];
+      })
+      .then((items) => setCategories(items.slice(0, 5)))
+      .catch(() => setCategories([]));
+
+    return () => controller.abort();
+  }, []);
+
+  const role = isUserRole(session?.user.role)
+    ? session.user.role
+    : "customer";
+
+  const isSignedIn = Boolean(session?.user);
+  const dashboardHref = ROLE_HOME[role];
+
+  const dashboardLabel =
+    role === "admin"
+      ? "Admin Dashboard"
+      : role === "operator"
+        ? "Operator Dashboard"
+        : "Customer Dashboard";
+
+  return (
+    <footer className="bg-[#102b20] text-white">
+      <div className="container-page grid grid-cols-1 gap-x-8 gap-y-10 py-14 sm:grid-cols-2 lg:grid-cols-5 lg:gap-8 lg:py-16">
+        {/* Brand & Description */}
+        <div className="sm:col-span-2 lg:col-span-1">
+          <Link
+            href="/"
+            className="inline-flex items-center gap-2 text-2xl font-extrabold"
+            aria-label="EcoCycle home"
+          >
+            <span className="grid size-10 place-items-center rounded-2xl bg-emerald-500 text-white">
+              <Leaf size={22} />
+            </span>
+            ecocycle
+          </Link>
+
+          <p className="mt-5 max-w-xs text-sm leading-7 text-emerald-100/70">
+            A cleaner tomorrow starts with responsible waste collection,
+            recycling, and community action. Let&apos;s make sustainable waste
+            management simple for every community.
+          </p>
+
+          <p className="mt-5 text-xs font-semibold tracking-widest text-emerald-300">
+            LESS WASTE. MORE LIFE.
+          </p>
+        </div>
+
+        {/* Quick Navigation */}
+        <div>
+          <h2 className="font-bold text-white">Explore</h2>
+
+          <div className="mt-5 grid gap-3 text-sm text-emerald-100/70">
+            <Link href="/" className={linkClass}>
+              Home
+            </Link>
+            <Link href="/#about-us" className={linkClass}>
+              About Us
+            </Link>
+            <Link href="/services" className={linkClass}>
+              Our Services
+            </Link>
+            <Link href="/services#how-it-works" className={linkClass}>
+              How It Works
+            </Link>
+          </div>
+        </div>
+
+        {/* Dynamic Waste Categories */}
+        <div>
+          <h2 className="font-bold text-white">Waste Categories</h2>
+
+          <div className="mt-5 grid gap-3 text-sm text-emerald-100/70">
+            {categories.length > 0 ? (
+              categories.map((category) => (
+                <Link
+                  key={category._id}
+                  href={`/waste-categories#${category._id}`}
+                  className={linkClass}
+                >
+                  {category.name}
+                </Link>
+              ))
+            ) : (
+              <Link href="/waste-categories" className={linkClass}>
+                Browse All Categories
+              </Link>
+            )}
+
+            <Link
+              href="/waste-categories"
+              className="mt-1 inline-flex items-center gap-1 font-medium text-emerald-300 transition-colors hover:text-white"
+            >
+              View All Categories
+              <ArrowUpRight size={14} />
+            </Link>
+          </div>
+        </div>
+
+        {/* Account & Legal */}
+        <div>
+          <h2 className="font-bold text-white">Account & Legal</h2>
+
+          <div className="mt-5 grid gap-3 text-sm text-emerald-100/70">
+            {isSignedIn ? (
+              <Link href={dashboardHref} className={linkClass}>
+                {dashboardLabel}
+              </Link>
+            ) : (
+              <>
+                <Link href="/sign-in" className={linkClass}>
+                  Sign In
+                </Link>
+                <Link href="/sign-up" className={linkClass}>
+                  Create Account
+                </Link>
+              </>
+            )}
+
+            <Link href="/privacy-policy" className={linkClass}>
+              Privacy Policy
+            </Link>
+
+            <Link href="/terms" className={linkClass}>
+              Terms &amp; Conditions
+            </Link>
+          </div>
+        </div>
+
+        {/* Contact & Social Links */}
+        <div>
+          <h2 className="font-bold text-white">Get in Touch</h2>
+
+          <div className="mt-5 grid gap-4 text-sm text-emerald-100/70">
+            <p className="flex items-start gap-3 leading-6">
+              <MapPin size={17} className="mt-1 shrink-0 text-emerald-300" />
+              <span>Serving communities across Bangladesh</span>
+            </p>
+
+            <p className="flex items-start gap-3 break-all leading-6">
+              <Mail size={17} className="mt-1 shrink-0 text-emerald-300" />
+              <span>{supportEmail}</span>
+            </p>
+
+            <p className="flex items-start gap-3 leading-6">
+              <Phone size={17} className="mt-1 shrink-0 text-emerald-300" />
+              <span>
+                {supportPhone}
+                <span className="ml-1 text-xs text-emerald-100/40">
+                  (Demo)
+                </span>
+              </span>
+            </p>
+          </div>
+
+          <div className="mt-6">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-emerald-300">
+              Follow Us
+            </h3>
+
+            <div className="mt-4 flex items-center gap-4 text-emerald-100/70">
+              {socialLinks.map(({ label, href, icon: Icon }) => (
+                <a
+                  key={label}
+                  href={href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={label}
+                  title={label}
+                  className="transition-all duration-200 hover:-translate-y-1 hover:text-emerald-300"
+                >
+                  <Icon size={19} />
+                </a>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Copyright */}
+      <div className="border-t border-white/10">
+        <div className="container-page flex flex-col justify-between gap-3 py-5 text-xs text-emerald-100/50 sm:flex-row sm:items-center">
+          <span>
+            © {new Date().getFullYear()} EcoCycle. All rights reserved.
+          </span>
+
+          <Link
+            href="/"
+            className="inline-flex w-fit items-center gap-1 transition-colors hover:text-white"
+          >
+            Building a greener Bangladesh
+            <ArrowUpRight size={13} />
+          </Link>
+        </div>
+      </div>
+    </footer>
+  );
+}
