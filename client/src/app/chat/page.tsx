@@ -26,7 +26,6 @@ import {
   Truck,
   User,
   WifiOff,
-  X,
 } from "lucide-react";
 
 type Message = {
@@ -61,19 +60,52 @@ export default function ChatPage() {
   const [copyError, setCopyError] = useState("");
 
   const chatAreaRef = useRef<HTMLElement>(null);
+  const assistantMessageRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
-  // Keep scrolling inside the chat area.
+  // Smoothly bring the first line of the newest AI answer into view.
+  // A controlled animation avoids the sudden native scroll jump.
   useEffect(() => {
+    const lastMessage = messages[messages.length - 1];
     const chatArea = chatAreaRef.current;
+    const assistantMessage = assistantMessageRef.current;
 
-    if (!chatArea) return;
+    if (lastMessage?.role !== "model" || !chatArea || !assistantMessage) {
+      return;
+    }
 
-    chatArea.scrollTo({
-      top: chatArea.scrollHeight,
-      behavior: "smooth",
-    });
-  }, [messages, loading, error]);
+    let frame = 0;
+    const startTop = chatArea.scrollTop;
+    const targetTop = Math.max(
+      0,
+      assistantMessage.getBoundingClientRect().top -
+        chatArea.getBoundingClientRect().top +
+        chatArea.scrollTop -
+        16
+    );
+    const distance = targetTop - startTop;
+
+    if (Math.abs(distance) < 8) return;
+
+    const duration = 520;
+    let startTime: number | null = null;
+
+    const animateScroll = (time: number) => {
+      if (startTime === null) startTime = time;
+      const progress = Math.min((time - startTime) / duration, 1);
+      const eased = 1 - Math.pow(1 - progress, 3);
+
+      chatArea.scrollTop = startTop + distance * eased;
+
+      if (progress < 1) {
+        frame = window.requestAnimationFrame(animateScroll);
+      }
+    };
+
+    frame = window.requestAnimationFrame(animateScroll);
+
+    return () => window.cancelAnimationFrame(frame);
+  }, [messages]);
 
   // Automatically resize the message input.
   useEffect(() => {
@@ -247,7 +279,7 @@ export default function ChatPage() {
         <section
           ref={chatAreaRef}
           aria-live="polite"
-          className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-[#f9fcf9] px-3 py-5 sm:px-7 sm:py-8 lg:px-10"
+          className="min-h-0 flex-1 overflow-y-auto overscroll-contain [overflow-anchor:none] bg-[#f9fcf9] px-3 py-5 sm:px-7 sm:py-8 lg:px-10"
         >
           <div className="mx-auto flex min-h-full w-full max-w-4xl flex-col gap-6">
 
@@ -352,6 +384,11 @@ export default function ChatPage() {
                 {messages.map((message, index) => (
                   <div
                     key={`${index}-${message.role}`}
+                    ref={
+                      message.role === "model" && index === messages.length - 1
+                        ? assistantMessageRef
+                        : undefined
+                    }
                     className={`flex w-full ${
                       message.role === "user"
                         ? "justify-end"
