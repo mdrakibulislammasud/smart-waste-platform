@@ -20,6 +20,7 @@ export default function NotificationsPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const load = useCallback(async () => {
+    setLoading(true);
     setError("");
     try {
       const token = await getApiBearerToken();
@@ -30,18 +31,6 @@ export default function NotificationsPage() {
       const unread = Number(data.unreadCount) || 0;
       setItems(loadedItems);
       setUnreadCount(unread);
-      // Opening the notification centre counts as viewing the currently listed notifications.
-      if (unread > 0) {
-        const readResponse = await fetch(`${API}/notifications/read-all`, {
-          method: "PATCH",
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        const readData = await readResponse.json();
-        if (!readResponse.ok) throw new Error(readData.message ?? "Could not mark notifications as read.");
-        setItems(current => current.map(item => ({ ...item, isRead: true })));
-        setUnreadCount(0);
-        window.dispatchEvent(new Event("ecocycle:notifications-updated"));
-      }
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not load notifications."); }
     finally { setLoading(false); }
   }, []);

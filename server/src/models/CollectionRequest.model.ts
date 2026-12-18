@@ -85,6 +85,8 @@ const collectionRequestSchema = new Schema(
 );
 
 collectionRequestSchema.index({ customer: 1, createdAt: -1 });
+// Speeds up customer dashboard status summaries and recent-request filtering.
+collectionRequestSchema.index({ customer: 1, status: 1, createdAt: -1 });
 collectionRequestSchema.index({ operator: 1, status: 1, createdAt: -1 });
 collectionRequestSchema.index({ status: 1, paymentStatus: 1, createdAt: -1 });
 collectionRequestSchema.index({ area: 1, status: 1, createdAt: -1 });

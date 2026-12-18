@@ -11,6 +11,7 @@ import { ROLE_HOME, isUserRole } from "@/lib/role-routing";
 
 const links = [
   { href: "/", label: "Home" },
+  { href: "/#about-us", label: "About Us" },
   { href: "/services", label: "Services" },
   { href: "/waste-categories", label: "Waste categories" },
   { href: "/chat", label: "AI assistant" },
@@ -55,6 +56,13 @@ export function Navbar() {
         <div className="hidden items-center gap-3 md:flex">
           {isPending ? <div className="h-11 w-32 animate-pulse rounded-full bg-emerald-50"/> : session ? (
             <>
+              <Link
+                href={dashboardHref}
+                className={`inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-sm font-bold transition hover:bg-emerald-50 hover:text-emerald-800 ${pathname === dashboardHref || pathname.startsWith(`${dashboardHref}/`) ? "bg-emerald-50 text-emerald-800" : "text-slate-700"}`}
+              >
+                <LayoutDashboard size={17} />
+                Dashboard
+              </Link>
               <NotificationBell/>
               <div className="relative">
                 <button type="button" aria-haspopup="menu" aria-expanded={profileOpen} onClick={() => setProfileOpen(v => !v)} className="flex items-center gap-2 rounded-full border border-emerald-100 bg-white py-1.5 pl-1.5 pr-3 text-sm font-semibold text-slate-800 shadow-sm transition hover:border-emerald-300 hover:bg-emerald-50/70 focus:outline-none focus:ring-4 focus:ring-emerald-500/10">
@@ -73,7 +81,6 @@ export function Navbar() {
                         <span className="grid size-8 place-items-center rounded-lg bg-white text-emerald-700 shadow-sm"><Settings2 size={17}/></span>
                         <span className="flex-1">Profile settings</span><span className="text-emerald-600">›</span>
                       </Link>
-                      <Link role="menuitem" onClick={() => setProfileOpen(false)} href={dashboardHref} className="mt-1 flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"><LayoutDashboard size={17} className="text-slate-500"/> Dashboard</Link>
                       <div className="my-1 border-t border-slate-100"/>
                       <button role="menuitem" onClick={signOut} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-semibold text-rose-600 transition hover:bg-rose-50"><LogOut size={17}/> Sign out</button>
                     </motion.div>
@@ -94,7 +101,10 @@ export function Navbar() {
             <div className="my-2 border-t border-slate-100"/>
             <div className="flex items-center gap-3 px-3 py-2"><span className="grid size-10 place-items-center overflow-hidden rounded-full bg-emerald-100 text-emerald-800">{session.user.image ? <img src={session.user.image} alt="" className="size-full object-cover"/> : <UserRound size={17}/>}</span><span className="min-w-0"><span className="block truncate text-sm font-bold">{session.user.name || "My account"}</span><span className="text-xs capitalize text-slate-500">{role} account</span></span></div>
             <Link href={myProfileHref} onClick={() => setMobileOpen(false)} className="flex items-center gap-3 rounded-xl bg-emerald-50 px-3 py-3 font-bold text-emerald-900"><Settings2 size={18}/> Profile settings</Link>
-            <Link href="/notifications" onClick={() => setMobileOpen(false)} className="rounded-xl px-3 py-3 font-semibold hover:bg-emerald-50">Notifications</Link>
+            <div className="flex items-center gap-3 rounded-xl px-3 py-2">
+              <NotificationBell />
+              <Link href="/notifications" onClick={() => setMobileOpen(false)} className="flex-1 rounded-xl px-2 py-2 font-semibold text-slate-700 hover:bg-emerald-50">Notifications</Link>
+            </div>
             <Link href={dashboardHref} onClick={() => setMobileOpen(false)} className="rounded-xl px-3 py-3 font-semibold text-slate-700 hover:bg-emerald-50"><span className="inline-flex items-center gap-2"><LayoutDashboard size={17}/> Dashboard</span></Link>
             <button onClick={signOut} className="rounded-xl px-3 py-3 text-left font-semibold text-rose-600 hover:bg-rose-50"><span className="inline-flex items-center gap-2"><LogOut size={17}/> Sign out</span></button>
           </> : <div className="flex gap-3 pt-2"><Link href="/sign-in" className="flex-1 rounded-full border px-4 py-3 text-center font-bold">Sign in</Link><Link href="/sign-up" className="flex-1 rounded-full bg-emerald-700 px-4 py-3 text-center font-bold text-white">Get started</Link></div>}

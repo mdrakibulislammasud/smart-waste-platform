@@ -15,16 +15,11 @@ const monthGroup = { $dateToString: { format: "%Y-%m", date: "$createdAt", timez
 // applied in the database query, never in the browser.
 analyticsRouter.get("/admin", requireRole("admin"), asyncRoute(async () => {
   const db = mongoose.connection.db;
-  const [userCounts, totalRequests, pendingRequests, scheduledRequests, completedRequests,
-    monthlyRequests, monthlyRevenue, wasteByCategory, recyclingTotals, areaWise,
+  const [userCounts, monthlyRequests, monthlyRevenue, wasteByCategory, recyclingTotals, areaWise,
     centerPerformance, statusDistribution] = await Promise.all([
     db ? db.collection("user").aggregate([
       { $group: { _id: "$role", count: { $sum: 1 } } },
     ]).toArray() : [],
-    CollectionRequest.countDocuments(),
-    CollectionRequest.countDocuments({ status: "REQUESTED" }),
-    CollectionRequest.countDocuments({ status: "SCHEDULED" }),
-    CollectionRequest.countDocuments({ status: "COMPLETED" }),
     CollectionRequest.aggregate([
       { $group: { _id: monthGroup, requests: { $sum: 1 }, collectedKg: { $sum: { $sum: { $map: { input: "$items", as: "item", in: { $ifNull: ["$$item.actualWeight", 0] } } } } } } },
       { $sort: { _id: 1 } }, { $project: { _id: 0, month: "$_id", requests: 1, collectedKg: { $round: ["$collectedKg", 2] } } },
@@ -62,13 +57,23 @@ analyticsRouter.get("/admin", requireRole("admin"), asyncRoute(async () => {
   ]);
   const counts = Object.fromEntries(userCounts.map((x) => [String(x._id), Number(x.count)]));
   const recycling = recyclingTotals[0] ?? { recyclable: 0, nonRecyclable: 0, actual: 0 };
-  const totalRevenue = await Payment.aggregate([{ $match: { status: "PAID" } }, { $group: { _id: null, total: { $sum: "$amount" } } }]);
+  // Reuse the status and monthly-revenue aggregates instead of scanning the
+  // same collections again with separate countDocuments/aggregate queries.
+  const requestCounts = Object.fromEntries(statusDistribution.map((row) => [row.status, Number(row.count)]));
+  const totalRequests = statusDistribution.reduce((total, row) => total + Number(row.count ?? 0), 0);
+  const totalRevenueRows = await Payment.aggregate([
+    { $match: { status: "PAID" } },
+    { $group: { _id: null, total: { $sum: "$amount" } } },
+  ]);
   return {
     summary: {
       totalCustomers: counts.customer ?? 0, totalOperators: counts.operator ?? 0,
-      totalRequests, pendingRequests, scheduledRequests, completedRequests,
+      totalRequests,
+      pendingRequests: requestCounts.REQUESTED ?? 0,
+      scheduledRequests: requestCounts.SCHEDULED ?? 0,
+      completedRequests: requestCounts.COMPLETED ?? 0,
       totalWasteCollected: Number(recycling.actual ?? 0), totalRecycledWaste: Number(recycling.recyclable ?? 0),
-      totalNonRecycledWaste: Number(recycling.nonRecyclable ?? 0), totalRevenue: Number(totalRevenue[0]?.total ?? 0),
+      totalNonRecycledWaste: Number(recycling.nonRecyclable ?? 0), totalRevenue: Number(totalRevenueRows[0]?.total ?? 0),
     },
     charts: { monthlyRequests, monthlyRevenue, wasteByCategory, recycling: [recycling], areaWise, centerPerformance, statusDistribution },
   };

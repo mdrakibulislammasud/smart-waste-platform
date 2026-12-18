@@ -30,6 +30,8 @@ const notificationSchema = new Schema(
 );
 
 notificationSchema.index({ recipient: 1, createdAt: -1 });
+// Supports the unread badge count without scanning all notifications for a user.
+notificationSchema.index({ recipient: 1, isRead: 1 });
 
 export type NotificationDocument = InferSchemaType<typeof notificationSchema>;
 export const Notification =
