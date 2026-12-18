@@ -85,100 +85,124 @@ export default function HomePage() {
   return (
     <main className="overflow-hidden">
       {/* 1. Hero */}
-      <section className="relative isolate bg-[#f2f8f1]">
-        <div className="absolute -right-40 -top-44 -z-10 size-[34rem] rounded-full bg-emerald-200/40 blur-3xl" />
+      <section className="relative isolate overflow-hidden bg-[#f2f8f1]">
+        <div
+          aria-hidden="true"
+          className="absolute -right-40 -top-44 -z-10 size-[36rem] rounded-full bg-emerald-200/45 blur-3xl"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute -bottom-56 -left-40 -z-10 size-[30rem] rounded-full bg-lime-100/70 blur-3xl"
+        />
 
-        <div className="container-page grid min-h-[650px] items-center gap-12 py-16 sm:py-20 lg:grid-cols-[1.02fr_.98fr]">
-          <div>
-            <span className="inline-flex items-center gap-2 rounded-full border border-emerald-800/10 bg-white/80 px-4 py-2 text-xs font-bold text-emerald-800">
-              <Sparkles size={14} />
-              A smarter way to care for our planet
+        <div className="container-page grid min-h-[680px] items-center gap-14 py-16 sm:py-20 lg:grid-cols-[1.02fr_.98fr] lg:gap-10 lg:py-24">
+          <div className="relative z-10 max-w-2xl">
+            <span className="inline-flex items-center gap-2 rounded-full border border-emerald-800/10 bg-white/85 px-4 py-2 text-xs font-bold text-emerald-900 shadow-sm shadow-emerald-950/5">
+              <span className="grid size-6 place-items-center rounded-full bg-emerald-100 text-emerald-800">
+                <Sparkles size={13} />
+              </span>
+              Smarter waste collection starts here
             </span>
 
-            <h1 className="mt-7 max-w-2xl text-4xl font-black leading-[1.08] tracking-[-.045em] sm:text-6xl lg:text-[4.4rem]">
-              Your waste has a{" "}
-              <span className="text-emerald-700">
-                better next life.
-              </span>
+            <h1 className="mt-7 max-w-[720px] text-[2.65rem] font-black leading-[1.04] tracking-[-.055em] text-[#102b20] sm:text-6xl lg:text-[4.55rem]">
+              A cleaner city
+              <br />
+              starts with <span className="text-emerald-700">you.</span>
             </h1>
 
             <p className="mt-7 max-w-xl text-base leading-8 text-slate-600 sm:text-lg">
-              Book reliable doorstep collection, make recycling easier and turn
-              everyday waste into a positive change for your community.
+              We make waste collection simple. Book a doorstep pickup, sort
+              responsibly and give recyclable materials a better next life—all
+              through one easy-to-use platform.
             </p>
 
             <div className="mt-9 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
               <Link
                 href="/sign-up"
-                className="inline-flex items-center justify-center gap-2 rounded-full bg-emerald-700 px-7 py-4 text-sm font-bold text-white shadow-xl shadow-emerald-900/15 transition hover:-translate-y-1 hover:bg-emerald-800"
+                className="group inline-flex min-h-14 items-center justify-center gap-3 rounded-full bg-emerald-700 px-7 py-4 text-sm font-extrabold text-white shadow-xl shadow-emerald-900/15 transition duration-200 hover:-translate-y-1 hover:bg-emerald-800 hover:shadow-2xl hover:shadow-emerald-900/20 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-500/25"
               >
-                Schedule a collection
-                <ArrowRight size={17} />
+                Request Waste Pickup
+                <ArrowRight size={18} className="transition-transform group-hover:translate-x-1" />
               </Link>
 
               <Link
-                href="#how-it-works"
-                className="inline-flex items-center justify-center gap-2 rounded-full border border-emerald-900/15 bg-white px-7 py-4 text-sm font-bold text-emerald-900 transition hover:bg-emerald-50"
+                href="/services"
+                className="inline-flex min-h-14 items-center justify-center gap-2 rounded-full border border-emerald-900/15 bg-white/90 px-7 py-4 text-sm font-extrabold text-emerald-950 transition duration-200 hover:-translate-y-1 hover:border-emerald-700/30 hover:bg-emerald-50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-500/20"
               >
-                How it works
+                Explore Services
+                <ArrowUpRight size={17} />
               </Link>
             </div>
 
-            <div className="mt-10 flex flex-wrap items-center gap-x-5 gap-y-3 text-xs font-semibold text-slate-500 sm:mt-12">
-              <span className="flex items-center gap-2">
+            <div className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-emerald-900/10 pt-6 text-xs font-semibold text-slate-600 sm:mt-12">
+              <span className="inline-flex items-center gap-2">
                 <ShieldCheck size={16} className="text-emerald-700" />
-                Trusted collection process
+                Verified collection
               </span>
-
-              <span className="flex items-center gap-2">
+              <span className="inline-flex items-center gap-2">
+                <Recycle size={16} className="text-emerald-700" />
+                Responsible recycling
+              </span>
+              <span className="inline-flex items-center gap-2">
                 <Leaf size={16} className="text-emerald-700" />
-                Planet-first approach
+                Cleaner communities
               </span>
             </div>
           </div>
 
-          <div className="relative mx-auto w-full max-w-[560px]">
-            <div className="absolute -left-5 top-12 h-4/5 w-4/5 rounded-[3rem] bg-emerald-200/60 blur-2xl" />
+          <div className="relative mx-auto w-full max-w-[590px] lg:justify-self-end">
+            <div
+              aria-hidden="true"
+              className="absolute -inset-5 rounded-[2.8rem] bg-gradient-to-br from-emerald-200/70 via-lime-100/50 to-transparent blur-2xl"
+            />
 
-            <div className="relative overflow-hidden rounded-[2rem] shadow-2xl shadow-emerald-950/15 sm:rounded-[2.5rem]">
-              <img
-                src="https://images.unsplash.com/photo-1532996122724-e3c354a0b15a?auto=format&fit=crop&w=1200&q=85"
-                alt="Hands sorting recyclable materials"
-                loading="eager"
-                fetchPriority="high"
-                decoding="async"
-                className="h-[340px] w-full object-cover sm:h-[480px]"
-              />
+            <div className="relative overflow-hidden rounded-[2rem] border border-white/70 bg-white p-2.5 shadow-[0_28px_80px_-30px_rgba(6,78,59,0.35)] sm:rounded-[2.5rem] sm:p-3">
+              <div className="relative overflow-hidden rounded-[1.5rem] sm:rounded-[2rem]">
+                <img
+                  src="/images/hero-recycling.webp"
+                  alt="Recyclable materials being sorted for responsible waste management"
+                  loading="eager"
+                  fetchPriority="high"
+                  decoding="async"
+                  className="h-[330px] w-full object-cover sm:h-[470px] lg:h-[500px]"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#092c20]/75 via-[#092c20]/5 to-transparent" />
 
-              <div className="absolute inset-0 bg-gradient-to-t from-emerald-950/50 via-transparent to-transparent" />
-
-              <div className="absolute bottom-4 left-4 right-4 rounded-2xl border border-white/30 bg-white/90 p-4 backdrop-blur sm:bottom-7 sm:left-7 sm:right-7 sm:p-5">
-                <div className="flex items-center justify-between gap-3">
-                  <div>
-                    <p className="text-xs font-semibold text-slate-500">
-                      Small actions, shared impact
-                    </p>
-
-                    <p className="mt-1 text-base font-extrabold sm:text-xl">
-                      Make every pickup count.
-                    </p>
-                  </div>
-
-                  <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-emerald-100 text-emerald-800 sm:size-12">
-                    <Sprout size={25} />
-                  </span>
+                <div className="absolute bottom-5 left-5 right-5 text-white sm:bottom-8 sm:left-8 sm:right-8">
+                  <p className="text-xs font-bold uppercase tracking-[.2em] text-emerald-100">
+                    Small actions. Lasting impact.
+                  </p>
+                  <p className="mt-2 max-w-sm text-2xl font-black leading-tight tracking-tight sm:text-3xl">
+                    Make every pickup count.
+                  </p>
                 </div>
               </div>
             </div>
 
-            <div className="absolute -right-4 top-12 hidden rounded-2xl bg-white p-4 shadow-xl sm:block">
-              <p className="text-xs font-semibold text-slate-500">
-                A cleaner habit
+            <div className="absolute -left-5 top-10 hidden max-w-[205px] rounded-2xl border border-white/80 bg-white/95 p-4 shadow-xl shadow-emerald-950/10 backdrop-blur sm:block lg:-left-10">
+              <span className="grid size-9 place-items-center rounded-xl bg-emerald-100 text-emerald-800">
+                <Truck size={19} />
+              </span>
+              <p className="mt-3 text-xs font-semibold text-slate-500">
+                Collection made easy
               </p>
+              <p className="mt-1 text-sm font-extrabold text-[#102b20]">
+                From your doorstep to a better tomorrow.
+              </p>
+            </div>
 
-              <p className="mt-1 font-extrabold text-emerald-800">
-                Starts at home <Leaf className="inline" size={15} />
-              </p>
+            <div className="absolute -bottom-5 right-4 flex items-center gap-3 rounded-2xl border border-white/80 bg-white p-3.5 shadow-xl shadow-emerald-950/10 sm:right-8 sm:p-4">
+              <span className="grid size-11 place-items-center rounded-xl bg-emerald-100 text-emerald-800">
+                <Sprout size={23} />
+              </span>
+              <div>
+                <p className="text-[11px] font-semibold text-slate-500">
+                  Your waste, reimagined
+                </p>
+                <p className="text-sm font-extrabold text-emerald-900">
+                  Give it a second life
+                </p>
+              </div>
             </div>
           </div>
         </div>
