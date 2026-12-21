@@ -39,16 +39,24 @@ export async function transitionStatus(
     recipient, title: meta.title, message: `${meta.message(request.requestNumber)} ${note}`.trim(),
     type: meta.type, collectionRequest: request._id,
   }));
-  if (docs.length) await Notification.insertMany(docs);
-
-  // Admins receive lifecycle visibility as well, independent of assignment.
-  const db = mongoose.connection.db;
-  if (db) {
-    const admins = await db.collection("user").find({ role: "admin", isActive: { $ne: false } }, { projection: { _id: 1 } }).toArray();
-    const additional = admins.filter((admin) => !recipients.has(String(admin._id))).map((admin) => ({
-      recipient: admin._id, title: meta.title, message: `${request.requestNumber}: ${note}`,
-      type: meta.type, collectionRequest: request._id,
-    }));
-    if (additional.length) await Notification.insertMany(additional);
+  // Notifications are a side effect, not part of the business-state commit.
+  // A notification outage must never turn a successfully persisted transition
+  // into an API failure that encourages clients to repeat the action.
+  try {
+    const db = mongoose.connection.db;
+    if (db) {
+      const admins = await db.collection("user").find(
+        { role: "admin", isActive: { $ne: false } },
+        { projection: { _id: 1 } },
+      ).toArray();
+      const additional = admins.filter((admin) => !recipients.has(String(admin._id))).map((admin) => ({
+        recipient: admin._id, title: meta.title, message: `${request.requestNumber}: ${note}`,
+        type: meta.type, collectionRequest: request._id,
+      }));
+      docs.push(...additional);
+    }
+    if (docs.length) await Notification.insertMany(docs, { ordered: false });
+  } catch (error) {
+    console.error("Request status saved, but notification delivery failed:", error);
   }
 }

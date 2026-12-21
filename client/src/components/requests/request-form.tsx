@@ -403,11 +403,9 @@ export function RequestForm() {
     }
     const normalize = (value: string) =>
       value.trim().toLowerCase().replace(/\s+/g, " ");
-    const matchingArea = areas.find(
-      (area) =>
-        normalize(area.cityOrDistrict) === normalize(location.districtName),
-    );
-    setAreaId(matchingArea?._id ?? "");
+    // A district may contain multiple Admin-managed service areas. Never
+    // silently choose the first one; require the customer to select the area.
+    setAreaId("");
   }, [areas, location.districtName]);
 
   const selectedCategories = useMemo(
@@ -772,6 +770,21 @@ export function RequestForm() {
               </div>
               <div className="grid gap-5 sm:grid-cols-2">
                 <BangladeshLocationFields onChange={setLocation} />
+                <label className="sm:col-span-2 text-sm font-semibold text-slate-700">
+                  Active service area
+                  <select
+                    value={areaId}
+                    onChange={(event) => setAreaId(event.target.value)}
+                    disabled={!location.districtName}
+                    className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-3 font-normal outline-none focus:border-emerald-600 disabled:bg-slate-100"
+                  >
+                    <option value="">Choose an active service area</option>
+                    {areas.filter((area) => area.cityOrDistrict.trim().toLowerCase().replace(/\s+/g, " ") === location.districtName.trim().toLowerCase().replace(/\s+/g, " ")).map((area) => (
+                      <option key={area._id} value={area._id}>{area.name} — {area.cityOrDistrict}</option>
+                    ))}
+                  </select>
+                  <span className="mt-1 block text-xs font-normal text-slate-500">Only active areas managed by the Admin for your selected district are listed.</span>
+                </label>
                 <div
                   className={`sm:col-span-2 rounded-2xl border p-4 ${areaId ? "border-emerald-200 bg-emerald-50" : "border-amber-200 bg-amber-50"}`}
                 >
@@ -801,7 +814,7 @@ export function RequestForm() {
                           ? `Your selected district (${location.districtName}) matches an active service area: ${areas.find((area) => area._id === areaId)?.name}.`
                           : location.districtName
                             ? `There is no active service area matching ${location.districtName}. You cannot submit a pickup request for this district yet.`
-                            : "We will automatically check whether collection is available in your selected district."}
+                            : "Choose an active service area from the list above. If none are listed, collection is not currently available in this district."}
                       </p>
                     </div>
                   </div>
