@@ -18,6 +18,7 @@ analyticsRouter.get("/admin", requireRole("admin"), asyncRoute(async () => {
   const [userCounts, monthlyRequests, monthlyRevenue, wasteByCategory, recyclingTotals, areaWise,
     centerPerformance, statusDistribution] = await Promise.all([
     db ? db.collection("user").aggregate([
+      { $match: { isActive: { $ne: false } } },
       { $group: { _id: "$role", count: { $sum: 1 } } },
     ]).toArray() : [],
     CollectionRequest.aggregate([
