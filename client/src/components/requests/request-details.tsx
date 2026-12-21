@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ArrowLeft, CheckCircle2, Clock3, Loader2, MapPin, UserRound, XCircle, CreditCard } from "lucide-react";
 import { getApiBearerToken } from "@/lib/api-token";
 
-const API = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000/api").replace(/\/$/, "");
+const API = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000/api").replace(/\/+$/, "");
 type Timeline = { status: string; note?: string; changedAt: string; changedBy?: { name?: string; role?: string } };
 type Detail = { _id: string; requestNumber: string; status: string; paymentStatus: string; items: Array<{ categorySnapshotName: string; estimatedWeight: number; actualWeight?: number | null; recyclableWeight?: number; nonRecyclableWeight?: number; processingStatus?: string; processingNotes?: string; recyclingCenter?: { name?: string; address?: string } | string | null; unitPrice: number; wasteImage?: string; description?: string }>; area?: { name: string; cityOrDistrict: string }; pickupAddress: string; additionalInstructions?: string; schedule: { preferredDate: string; preferredTimeSlot: string; confirmedDate?: string | null; confirmedTimeSlot?: string; collectedAt?: string | null }; fees: { estimatedCollectionFee: number; finalCollectionFee?: number | null; currency: string }; operator?: { name?: string; email?: string; phone?: string } | null; timeline: Timeline[]; collectionNotes?: string; rejectionReason?: string };
 const cancellable = ["REQUESTED", "APPROVED", "SCHEDULED"];

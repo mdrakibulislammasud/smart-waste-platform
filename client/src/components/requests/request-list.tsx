@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ArrowDownUp, CalendarDays, ChevronRight, Loader2, Search, XCircle } from "lucide-react";
 import { getApiBearerToken } from "@/lib/api-token";
 
-const API = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000/api").replace(/\/$/, "");
+const API = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000/api").replace(/\/+$/, "");
 type RequestItem = { _id: string; requestNumber: string; status: string; paymentStatus: string; createdAt: string; fees: { estimatedCollectionFee: number }; schedule: { preferredDate: string; preferredTimeSlot: string }; area?: { name: string; cityOrDistrict: string } };
 const statuses = ["all", "REQUESTED", "APPROVED", "REJECTED", "SCHEDULED", "COLLECTED", "AWAITING_PAYMENT", "PAID", "COMPLETED", "CANCELLED"];
 const cancellable = ["REQUESTED", "APPROVED", "SCHEDULED"];

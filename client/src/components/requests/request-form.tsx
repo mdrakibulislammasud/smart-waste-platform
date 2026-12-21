@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import bd from "bd-geojson";
 import {
   ArrowLeft,
@@ -20,7 +20,7 @@ import { getApiBearerToken } from "@/lib/api-token";
 
 const API = (
   process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000/api"
-).replace(/\/$/, "");
+).replace(/\/+$/, "");
 type Category = {
   _id: string;
   name: string;
@@ -358,6 +358,25 @@ export function RequestForm() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
+  const previousStepRef = useRef(step);
+
+  useEffect(() => {
+    if (previousStepRef.current === step) return;
+
+    previousStepRef.current = step;
+
+    const frame = window.requestAnimationFrame(() => {
+      const stepContent = document.getElementById("request-form-step-content");
+
+      stepContent?.scrollIntoView({
+        behavior: "smooth",
+        block: "start",
+      });
+    });
+
+    return () => window.cancelAnimationFrame(frame);
+  }, [step]);
+
   useEffect(() => {
     let active = true;
     Promise.all([
@@ -595,7 +614,11 @@ export function RequestForm() {
           Loading request options…
         </div>
       ) : (
-        <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8">
+        <div
+          id="request-form-step-content"
+          style={{ scrollMarginTop: "7rem" }}
+          className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8"
+        >
           {step === 0 && (
             <section>
               <div className="mb-6">
@@ -777,11 +800,28 @@ export function RequestForm() {
                     className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-3 font-normal outline-none focus:border-emerald-600 disabled:bg-slate-100"
                   >
                     <option value="">Choose an active service area</option>
-                    {areas.filter((area) => area.cityOrDistrict.trim().toLowerCase().replace(/\s+/g, " ") === location.districtName.trim().toLowerCase().replace(/\s+/g, " ")).map((area) => (
-                      <option key={area._id} value={area._id}>{area.name} — {area.cityOrDistrict}</option>
-                    ))}
+                    {areas
+                      .filter(
+                        (area) =>
+                          area.cityOrDistrict
+                            .trim()
+                            .toLowerCase()
+                            .replace(/\s+/g, " ") ===
+                          location.districtName
+                            .trim()
+                            .toLowerCase()
+                            .replace(/\s+/g, " "),
+                      )
+                      .map((area) => (
+                        <option key={area._id} value={area._id}>
+                          {area.name} — {area.cityOrDistrict}
+                        </option>
+                      ))}
                   </select>
-                  <span className="mt-1 block text-xs font-normal text-slate-500">Only active areas managed by the Admin for your selected district are listed.</span>
+                  <span className="mt-1 block text-xs font-normal text-slate-500">
+                    Only active areas managed by the Admin for your selected
+                    district are listed.
+                  </span>
                 </label>
                 <div
                   className={`sm:col-span-2 rounded-2xl border p-4 ${areaId ? "border-emerald-200 bg-emerald-50" : "border-amber-200 bg-amber-50"}`}
