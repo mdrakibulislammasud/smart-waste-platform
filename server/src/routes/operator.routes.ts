@@ -84,25 +84,63 @@ operatorRouter.post("/requests/:id/collect", asyncRoute(async (req, res) => {
   const body = z.object({
     weights: z.array(z.object({ itemId: z.string().refine((v) => Types.ObjectId.isValid(v)), actualWeight: z.number().min(0).max(100_000) })).min(1),
     collectionNotes: z.string().trim().max(2000).optional().default(""),
-    proofImage: z.string().url().max(2000).optional().default(""),
+    proofImage: z.union([z.literal(""), z.string().url().max(2000)]).optional().default(""),
   }).parse(req.body);
   const item = await CollectionRequest.findOne({ _id: id, operator: objectId(req.user!.id) });
   if (!item) throw httpError("Assigned request not found.", 404);
-  if (item.status !== "SCHEDULED") throw httpError("Only scheduled requests can be marked as collected.", 409);
+  const isZeroFeeCorrection = item.status === "AWAITING_PAYMENT"
+    && item.paymentStatus === "UNPAID"
+    && Number(item.fees.finalCollectionFee ?? 0) === 0;
+  if (item.status !== "SCHEDULED" && !isZeroFeeCorrection) {
+    throw httpError("Only scheduled requests can be collected. A zero-fee unpaid collection may be corrected by its assigned operator.", 409);
+  }
   if (new Set(body.weights.map((w) => w.itemId)).size !== body.weights.length || body.weights.length !== item.items.length) throw httpError("Provide an actual weight for every selected waste category exactly once.", 400);
+  let totalActualWeight = 0;
   for (const weight of body.weights) {
     const wasteItem = item.items.id(weight.itemId);
     if (!wasteItem) throw httpError("A submitted waste item does not belong to this request.", 400);
+    if (!Number.isFinite(weight.actualWeight) || weight.actualWeight < 0) {
+      throw httpError("Enter a valid actual weight for every waste category.", 400);
+    }
     wasteItem.actualWeight = weight.actualWeight;
+    totalActualWeight += weight.actualWeight;
+  }
+  // Do not finalize a collection when every category is zero. Empty form fields
+  // must be rejected by the client; this server-side guard prevents a BDT 0 fee.
+  if (totalActualWeight <= 0) {
+    throw httpError("Total actual collected weight must be greater than 0 kg. Enter the real collected weight for at least one category.", 400);
   }
   item.collectionNotes = body.collectionNotes;
   item.collectionProofImage = body.proofImage;
-  item.schedule.collectedAt = new Date();
-  await transitionStatus(item, "COLLECTED", objectId(req.user!.id), "Operator recorded actual collected weights.");
+  if (!isZeroFeeCorrection) item.schedule.collectedAt = new Date();
   const finalCollectionFee = Number(item.items.reduce((sum, waste) => sum + Number(waste.actualWeight ?? 0) * waste.unitPrice, 0).toFixed(2));
   item.fees.finalCollectionFee = finalCollectionFee;
+
+  if (isZeroFeeCorrection) {
+    const note = `Operator corrected the actual collected weights. Final fee recalculated as BDT ${finalCollectionFee.toFixed(2)} using actual weights and saved unit prices.`;
+    item.timeline.push({ status: "AWAITING_PAYMENT", note, changedBy: objectId(req.user!.id), changedAt: new Date() });
+    await item.save();
+    if (finalCollectionFee === 0) {
+      item.paymentStatus = "PAID"; // No payment is due; this is not a gateway payment.
+      await transitionStatus(item, "PAID", objectId(req.user!.id), "No payment was due because the verified final collection fee is BDT 0.00.");
+    } else {
+      try {
+        await Notification.create({ recipient: item.customer, title: "Collection fee corrected", message: `${item.requestNumber}: ${note}`, type: "GENERAL", collectionRequest: item._id });
+      } catch (error) {
+        console.error("Collection fee correction saved, but notification delivery failed:", error);
+      }
+    }
+    res.json({ item, message: finalCollectionFee === 0 ? "Actual weights corrected. No payment is due for this collection." : "Actual weights corrected. The final fee has been recalculated." });
+    return;
+  }
+
+  await transitionStatus(item, "COLLECTED", objectId(req.user!.id), "Operator recorded actual collected weights.");
   await transitionStatus(item, "AWAITING_PAYMENT", objectId(req.user!.id), `Final collection fee calculated as BDT ${finalCollectionFee.toFixed(2)} using actual weights and saved unit prices.`);
-  res.json({ item, message: "Collection recorded. Final fee is ready for payment." });
+  if (finalCollectionFee === 0) {
+    item.paymentStatus = "PAID"; // Zero-value collection: no gateway transaction is created.
+    await transitionStatus(item, "PAID", objectId(req.user!.id), "No payment was due because the verified final collection fee is BDT 0.00.");
+  }
+  res.json({ item, message: finalCollectionFee === 0 ? "Collection recorded. No payment is due." : "Collection recorded. Final fee is ready for payment." });
 }));
 
 
