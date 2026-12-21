@@ -3,7 +3,7 @@ import { mongodbAdapter } from "@better-auth/mongo-adapter";
 import { jwt } from "better-auth/plugins";
 import { getMongoDb } from "@/lib/mongodb";
 
-const baseURL = (process.env.BETTER_AUTH_URL ?? "http://localhost:3000").replace(/\/$/, "");
+const baseURL = (process.env.BETTER_AUTH_URL ?? "http://localhost:3000").replace(/\/+$/, "");
 const secret = process.env.BETTER_AUTH_SECRET;
 
 if (!secret || secret.length < 32) {
@@ -40,7 +40,8 @@ export const auth = betterAuth({
       },
       phone: {
         type: "string",
-        required: true,
+        required: false,
+        defaultValue: "",
       },
       isActive: {
         type: "boolean",
