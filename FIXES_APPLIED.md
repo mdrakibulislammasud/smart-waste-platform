@@ -123,3 +123,37 @@ SSLCommerz does not accept transactions below its provider-defined minimum. The 
 The improvements documented above focus on authorization reliability, request lifecycle handling, operator management, service-area selection, analytics, payment edge cases, and configurable contact information.
 
 Full production readiness should only be claimed after the remaining dependency installation, build, integration, payment, and end-to-end workflow tests have been completed successfully.
+
+---
+
+## 6. Follow-up Source Audit & Focused Fixes (2026-12-21)
+
+A second source review was performed against the latest committed ZIP and the Assignment 10 specification. The following changes were made in this working copy:
+
+- Made waste-category cards fully clickable by pointer and keyboard, while retaining the category details dialog.
+- Kept the category dialog close control visible while its content is scrolled.
+- Replaced corrupted currency glyphs in category and admin pricing displays with locale-aware BDT formatting.
+- Removed the decorative “AI Ready” label without removing the mandatory AI assistant.
+- Removed duplicate role labels from profile settings so the account type is displayed once.
+- Added a route-change scroll reset for mobile browsers, while preserving in-page anchor navigation.
+- Made profile save/avatar session refresh best-effort after the authoritative MongoDB update, so a session-refresh failure does not falsely report a successful upload/save as failed.
+- Added explicit Cloudinary configuration checks so missing upload credentials fail with a clear configuration error instead of a confusing provider failure.
+- Improved the Admin Operator-management proxy diagnostics for missing or mismatched `INTERNAL_API_SECRET`.
+- Normalized trailing slashes on frontend API base URLs.
+- Made the Better Auth phone field optional at the auth-provider layer to avoid blocking Google OAuth users when Google does not provide a phone number. The profile and payment flows still require a valid phone number where needed.
+- Repaired the mojibake punctuation found in source files.
+
+### Verification of this follow-up patch
+
+- TypeScript/TSX transpile parsing: 136 source files parsed; 0 syntax diagnostics.
+- Full client typecheck, lint, and production build: not verified in this environment because dependency installation did not complete.
+- Full server typecheck/build: not verified in this environment.
+- MongoDB, Better Auth/JWKS, Cloudinary, Gemini, SSLCommerz, and browser end-to-end workflows: require the configured local/deployment environment and still need runtime verification.
+
+### Environment settings that must be checked
+
+- `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET` must be set in the server environment for image uploads.
+- `INTERNAL_API_SECRET` must have the exact same value in the client and server environments. `CLIENT_APP_URL` on the server must point to the deployed Next.js application.
+- `BETTER_AUTH_URL` in the client and server environments must match exactly.
+- `NEXT_PUBLIC_API_URL` must point to the Express API base and end in `/api`.
+- Google OAuth, Gemini, and SSLCommerz still require valid provider credentials and callback/origin configuration.
