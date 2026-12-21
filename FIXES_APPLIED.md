@@ -1,50 +1,125 @@
-# Assignment 10 — Audit and Fix Notes
+# [smart-waste-platform](https://github.com/mdrakibulislammasud/smart-waste-platform)
 
-## Changes applied
+## Source Code Fixes & Improvements Report
 
-1. **JWT account-state enforcement**
-   - Express now verifies the Better Auth JWT and then checks the authoritative MongoDB `user` record.
-   - A deactivated account or a role changed after token issuance is denied, rather than relying only on potentially stale JWT claims.
+This document summarizes the focused improvements and fixes applied to the **Smart Waste Management Platform** while preserving the existing Next.js, Express.js, Better Auth, and MongoDB architecture.
 
-2. **Correct API error handling**
-   - Unexpected backend errors now return HTTP 500 instead of being mislabeled as HTTP 400.
-   - Zod validation errors return HTTP 400.
-   - Production responses hide unexpected internal error details.
+---
 
-3. **Operator assigned-request page**
-   - `/operator/requests` is now a dedicated assigned-request list instead of re-exporting the Operator dashboard.
-   - Added search by request number/customer name, status filter, sort order, and pagination.
-   - The API scopes results to the authenticated Operator and returns customer names.
-   - Dashboard request links now use the canonical `/operator/requests/[id]` route.
+## 1. Improvements & Fixes Applied
 
-4. **Admin collection-request management**
-   - Added search by request number or Customer name.
-   - Added separate request-status and payment-status filters.
-   - Added backend pagination and customer-name display.
+### 1.1 Fresh Role and Active-Account Authorization
+- Express verifies Better Auth JWT signatures, issuer, and audience through JWKS.
+- The backend retrieves the current user record from MongoDB.
+- Authorization uses the latest database `role` and `isActive` values instead of relying on potentially outdated JWT role claims.
+- Missing or inactive accounts are rejected.
+- Database authentication unavailability returns HTTP 503.
 
-5. **Public policy/contact footer**
-   - Added Privacy Policy and Terms and Conditions pages.
-   - Added footer links and optional public support email/phone configuration.
-   - Added `NEXT_PUBLIC_SUPPORT_EMAIL` and `NEXT_PUBLIC_SUPPORT_PHONE` placeholders to `client/.env.example`. Real contact details were not invented.
+### 1.2 Admin Request Rejection
+- Added the `SCHEDULED → REJECTED` status transition.
+- Admins can reject requests in `REQUESTED`, `APPROVED`, and `SCHEDULED` states.
+- Existing rejection-reason validation and notification handling are retained.
 
-6. **Credential hygiene**
-   - Removed `client/.env.local` and `server/.env` from this fixed ZIP.
-   - Kept the example environment files. Recreate local environment files from the examples and enter your own credentials.
+### 1.3 Reliable Notification Handling
+- Request status changes are saved before notification delivery is attempted.
+- Notification failures are logged without incorrectly reporting an already-saved status change as failed.
+- Operator reassignment and zero-fee correction notifications also use best-effort delivery.
 
-## Checks performed
+### 1.4 Admin Operator Details & Performance
+- Added `GET /api/admin/operators/:id/details`.
+- Created an Admin Operator details page.
+- Admins can inspect:
+  - Operator profile and active status
+  - Assigned collection requests
+  - Request status breakdown
+  - Total collected weight
+  - Total recycled weight
+  - Paid collection value
+- Added a **View Details** action to the Operator manager.
 
-- Parsed 122 TypeScript/TSX source files with the installed TypeScript compiler's transpilation parser: **0 syntax diagnostics**.
-- Reviewed the assignment requirements and the source structure.
-- Attempted dependency installation and full type-check/build, but package installation did not complete in this environment. Therefore a full Next.js production build, Express type-check, database test, live Better Auth/JWT test, Cloudinary test, Gemini test, and SSLCommerz sandbox test are **not certified**.
+### 1.5 Operator Account Creation
+- Admins must provide the Operator's full name, email, phone number, and temporary password.
+- Phone numbers are validated and passed to Better Auth during account creation.
+- The backend validates temporary passwords between 12 and 128 characters.
+- The temporary password is displayed once after successful account creation.
+- Application code does not store the password as plaintext in the database.
 
-## Before submission
+### 1.6 Customer Service-Area Selection
+- Removed automatic selection of the first service area in a district.
+- Customers must explicitly select an active Admin-managed collection area.
+- The backend verifies that the selected area is active and belongs to the submitted district.
 
-1. Recreate `client/.env.local` from `client/.env.example`.
-2. Recreate `server/.env` from `server/.env.example`.
-3. Configure real MongoDB, Better Auth, Google OAuth, Cloudinary, Gemini, SSLCommerz sandbox, and internal API secret values.
-4. Configure real support email and phone values if available.
-5. Run `npm ci` in both `client` and `server`, then run:
-   - Client: `npm run typecheck` and `npm run build`
-   - Server: `npm run typecheck` and `npm run build`
-6. Run the complete workflow using seeded test accounts: Customer request → Admin approval/assignment → Operator scheduling/collection → Customer payment → Operator recycling → completion.
-7. Rotate any real credentials that were present in the originally uploaded ZIP, because that archive included runtime environment files.
+### 1.7 Admin Analytics
+- Deactivated accounts are excluded from active customer, operator, and admin account counts.
+
+### 1.8 Zero-Fee Collection Handling
+- When the actual collected weight is positive but the calculated final fee is exactly BDT 0.00, the request proceeds as a no-payment-due case.
+- No fake SSLCommerz transaction is created.
+- The existing fee formula remains:
+
+  `Final Fee = Σ (Actual Weight × Saved Unit Price)`
+
+### 1.9 Footer & Contact Information
+- Removed demo email and phone details that could be mistaken for real contact information.
+- Contact details and social links are configurable through environment variables.
+- These links are displayed only when real values are configured.
+
+---
+
+## 2. Verification & Testing Status
+
+| Verification | Result |
+|---|---|
+| TypeScript/TSX syntax parsing | 139 source files parsed |
+| Syntax diagnostics | 0 |
+| Server dependency installation | Attempted; timed out |
+| Full client typecheck and production build | Not verified in this runtime |
+| Full server typecheck and production build | Not verified in this runtime |
+| MongoDB integration | Not verified |
+| Better Auth and Google OAuth | Not verified |
+| Cloudinary and Gemini integration | Not verified |
+| SSLCommerz sandbox payment | Not verified |
+| Complete browser workflow | Not verified |
+
+**Important:** Zero syntax diagnostics confirms that the inspected source files parsed successfully. It does not independently confirm full application functionality or successful production builds.
+
+---
+
+## 3. Required Configuration Before Deployment
+
+The project owner must configure the following services and environment variables:
+
+- MongoDB connection
+- Better Auth configuration
+- Google OAuth credentials
+- SSLCommerz sandbox credentials
+- Cloudinary credentials
+- Gemini API key
+- Frontend and backend origins
+- A shared, strong `INTERNAL_API_SECRET`
+- Real support contact details and official social URLs in `client/.env.local`
+
+Never commit real credentials or `.env` files to the repository.
+
+---
+
+## 4. Remaining Actions & External Constraints
+
+1. Run `npm ci` in both the `client` and `server` directories.
+2. Run `npm run typecheck` and `npm run build` in both directories.
+3. Test the complete Customer → Admin → Operator → Payment → Recycling workflow.
+4. Verify Google OAuth profile creation when Google does not provide a phone number.
+5. Test the configured external services using valid credentials.
+6. Deploy the application and add the actual live URLs and demo credentials to the submission form.
+
+### SSLCommerz Minimum Transaction Constraint
+
+SSLCommerz does not accept transactions below its provider-defined minimum. The application does not artificially increase the formula-derived final fee. Requests below the gateway minimum require an administrator-approved alternative arrangement outside the SSLCommerz checkout flow.
+
+---
+
+## 5. Final Note
+
+The improvements documented above focus on authorization reliability, request lifecycle handling, operator management, service-area selection, analytics, payment edge cases, and configurable contact information.
+
+Full production readiness should only be claimed after the remaining dependency installation, build, integration, payment, and end-to-end workflow tests have been completed successfully.
