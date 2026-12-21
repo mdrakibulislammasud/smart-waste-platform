@@ -6,6 +6,7 @@ dotenv.config({ path: ".env.local" });
 const email = process.env.ADMIN_EMAIL?.trim().toLowerCase();
 const password = process.env.ADMIN_PASSWORD;
 const name = process.env.ADMIN_NAME?.trim() || "Platform Admin";
+const phone = process.env.ADMIN_PHONE?.trim() || "+8801700000000";
 
 if (!email || !password) {
   throw new Error("Set ADMIN_EMAIL and ADMIN_PASSWORD in client/.env.local before running the seed script.");
@@ -26,7 +27,7 @@ async function seedAdmin() {
 
   if (!user) {
     const created = await auth.api.signUpEmail({
-      body: { name, email: email!, password: password! },
+      body: { name, email: email!, password: password!, phone },
     });
     if (!created?.user?.id) throw new Error("Better Auth did not return the newly created admin user.");
     user = await users.findOne({ email });

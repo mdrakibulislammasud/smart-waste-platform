@@ -5,9 +5,9 @@ dotenv.config({ path: ".env.local" });
 
 const mongoUri = process.env.MONGODB_URI;
 const demoAccounts = [
-  { role: "admin", email: (process.env.DEMO_ADMIN_EMAIL ?? "admin@ecocycle.local").trim().toLowerCase(), name: "EcoCycle Demo Admin", password: process.env.DEMO_ADMIN_PASSWORD },
-  { role: "operator", email: (process.env.DEMO_OPERATOR_EMAIL ?? "operator@ecocycle.local").trim().toLowerCase(), name: "EcoCycle Demo Operator", password: process.env.DEMO_OPERATOR_PASSWORD },
-  { role: "customer", email: (process.env.DEMO_CUSTOMER_EMAIL ?? "customer@ecocycle.local").trim().toLowerCase(), name: "EcoCycle Demo Customer", password: process.env.DEMO_CUSTOMER_PASSWORD },
+  { role: "admin", email: (process.env.DEMO_ADMIN_EMAIL ?? "admin@ecocycle.local").trim().toLowerCase(), name: "EcoCycle Demo Admin", phone: process.env.DEMO_ADMIN_PHONE ?? "+8801700000001", password: process.env.DEMO_ADMIN_PASSWORD },
+  { role: "operator", email: (process.env.DEMO_OPERATOR_EMAIL ?? "operator@ecocycle.local").trim().toLowerCase(), name: "EcoCycle Demo Operator", phone: process.env.DEMO_OPERATOR_PHONE ?? "+8801700000002", password: process.env.DEMO_OPERATOR_PASSWORD },
+  { role: "customer", email: (process.env.DEMO_CUSTOMER_EMAIL ?? "customer@ecocycle.local").trim().toLowerCase(), name: "EcoCycle Demo Customer", phone: process.env.DEMO_CUSTOMER_PHONE ?? "+8801700000003", password: process.env.DEMO_CUSTOMER_PASSWORD },
 ] as const;
 
 async function main() {
@@ -35,6 +35,7 @@ async function main() {
             name: account.name,
             email: account.email,
             password: account.password,
+            phone: account.phone,
           },
         });
 

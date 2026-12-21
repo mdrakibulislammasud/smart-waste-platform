@@ -106,17 +106,17 @@ app.use(
   ) => {
     console.error(error);
 
-    const status =
-      typeof error === "object" &&
-      error !== null &&
-      "status" in error &&
-      typeof error.status === "number"
-        ? error.status
-        : 400;
+    const isZodError =
+      typeof error === "object" && error !== null && "issues" in error;
+    const explicitStatus =
+      typeof error === "object" && error !== null && "status" in error &&
+      typeof error.status === "number" ? error.status : undefined;
+    const status = explicitStatus ?? (isZodError ? 400 : 500);
+    const message = status >= 500 && process.env.NODE_ENV === "production"
+      ? "An unexpected server error occurred."
+      : error instanceof Error ? error.message : "Request failed.";
 
-    res.status(status).json({
-      message: error instanceof Error ? error.message : "Request failed.",
-    });
+    res.status(status).json({ message });
   },
 );
 
