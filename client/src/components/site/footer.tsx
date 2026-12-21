@@ -50,8 +50,8 @@ const socialLinks: SocialLink[] = [
 const linkClass =
   "w-fit transition-colors duration-200 hover:text-white";
 
-const supportEmail = "support@ecocycle.example";
-const supportPhone = "+880 1700-000000";
+const supportEmail = process.env.NEXT_PUBLIC_SUPPORT_EMAIL || "support@ecocycle.example";
+const supportPhone = process.env.NEXT_PUBLIC_SUPPORT_PHONE || "+880 1700-000000";
 
 export function Footer() {
   const { data: session } = authClient.useSession();
