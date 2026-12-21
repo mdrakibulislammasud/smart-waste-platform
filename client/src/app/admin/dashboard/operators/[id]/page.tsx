@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { getApiBearerToken } from "@/lib/api-token";
 
-const API = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000/api").replace(/\/$/, "");
+const API = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000/api").replace(/\/+$/, "");
 type OperatorDetails = {
   operator: { id: string; name: string; email: string; phone: string; isActive: boolean; createdAt: string | null };
   statistics: { totalRequests: number; totalActualKg: number; totalRecycledKg: number; totalPaidAmount: number; byStatus: Record<string, number> };

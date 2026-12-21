@@ -5,7 +5,7 @@ import { getApiBearerToken } from "@/lib/api-token";
 import { AdminCharts } from "@/components/dashboard/AnalyticsCharts";
 import { DashboardSkeleton } from "@/components/ui/skeleton";
 import { DashboardActionCard, DashboardHero, DashboardSectionTitle, MetricCard, dashboardButton } from "@/components/dashboard/DashboardUI";
-const API=(process.env.NEXT_PUBLIC_API_URL??"http://localhost:5000/api").replace(/\/$/,"");
+const API=(process.env.NEXT_PUBLIC_API_URL??"http://localhost:5000/api").replace(/\/+$/,"");
 type Data={summary:Record<string,number>;charts:Record<string,Record<string,string|number|undefined>[]>};
 const money=(n:number)=>`৳${new Intl.NumberFormat("en-BD",{maximumFractionDigits:0}).format(n??0)}`;
 export default function AdminDashboardPage(){

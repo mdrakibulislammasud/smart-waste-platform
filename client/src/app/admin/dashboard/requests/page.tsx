@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { getApiBearerToken } from "@/lib/api-token";
 
-const API = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000/api").replace(/\/$/, "");
+const API = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000/api").replace(/\/+$/, "");
 type Operator = { id: string; name: string; email: string };
 type RequestItem = { _id: string; requestNumber: string; status: string; paymentStatus?: string; customerName?: string; createdAt: string; pickupAddress: string; fees: { estimatedCollectionFee: number }; area?: { name: string; cityOrDistrict: string } | null; operator?: string | null };
 type PageInfo = { page: number; limit: number; total: number; totalPages: number };

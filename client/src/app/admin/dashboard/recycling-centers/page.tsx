@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { getApiBearerToken } from "@/lib/api-token";
 
-const API = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000/api").replace(/\/$/, "");
+const API = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000/api").replace(/\/+$/, "");
 type Area = { _id: string; name: string; cityOrDistrict: string };
 type Category = { _id: string; name: string };
 type Center = { _id: string; name: string; address: string; contactPhone?: string; isActive: boolean; area: Area | string; acceptedCategories: Array<Category | string> };
