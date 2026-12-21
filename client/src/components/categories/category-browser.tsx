@@ -1,6 +1,7 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useMemo, useState } from "react";
+import Image from "next/image";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowUpRight, Check, Leaf, LoaderCircle, RefreshCw, Search, X } from "lucide-react";
 
@@ -129,11 +130,11 @@ export function CategoryBrowser({ compact = false }: { compact?: boolean }) {
               <div className="relative grid h-52 place-items-center overflow-hidden bg-gradient-to-br from-emerald-50 via-lime-50 to-teal-100">
                 <Leaf className="absolute size-28 text-emerald-900/5" />
                 {item.image ? (
-                  <img
+                  <Image
                     src={item.image}
                     alt={item.name}
                     loading="lazy"
-                    className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-105"
+                    fill unoptimized sizes="(max-width: 768px) 100vw, 50vw" className="object-cover transition duration-700 group-hover:scale-105"
                     onError={(event) => { event.currentTarget.style.display = "none"; }}
                   />
                 ) : (
@@ -147,7 +148,7 @@ export function CategoryBrowser({ compact = false }: { compact?: boolean }) {
                 <div className="flex items-start justify-between gap-3">
                   <h3 className="text-xl font-extrabold tracking-tight">{item.name}</h3>
                   <span className="shrink-0 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-800">
-                    ৳{item.pricePerKg}/kg
+                    à§³{item.pricePerKg}/kg
                   </span>
                 </div>
                 <p className="mt-3 line-clamp-2 text-sm leading-6 text-slate-500">{item.description}</p>
@@ -188,14 +189,14 @@ export function CategoryBrowser({ compact = false }: { compact?: boolean }) {
               <button onClick={() => setSelected(null)} aria-label="Close details" className="absolute right-4 top-4 z-10 grid size-10 place-items-center rounded-full bg-white/90 text-slate-800 shadow">
                 <X size={19} />
               </button>
-              <div className="grid h-64 place-items-center bg-gradient-to-br from-emerald-50 to-teal-100">
-                {selected.image ? <img src={selected.image} alt={selected.name} className="h-full w-full object-cover" onError={(event) => { event.currentTarget.style.display = "none"; }} /> : <Leaf size={54} className="text-emerald-800/30" />}
+              <div className="relative grid h-64 place-items-center bg-gradient-to-br from-emerald-50 to-teal-100">
+                {selected.image ? <Image src={selected.image} alt={selected.name} fill unoptimized sizes="(max-width: 768px) 100vw, 672px" className="object-cover" onError={(event) => { event.currentTarget.style.display = "none"; }} /> : <Leaf size={54} className="text-emerald-800/30" />}
               </div>
               <div className="p-7 sm:p-9">
                 <span className="eyebrow">Waste category details</span>
                 <div className="mt-2 flex flex-wrap items-start justify-between gap-4">
                   <h2 id="category-title" className="text-3xl font-extrabold">{selected.name}</h2>
-                  <span className="rounded-full bg-emerald-50 px-4 py-2 text-sm font-extrabold text-emerald-800">৳{selected.pricePerKg} / kg</span>
+                  <span className="rounded-full bg-emerald-50 px-4 py-2 text-sm font-extrabold text-emerald-800">à§³{selected.pricePerKg} / kg</span>
                 </div>
                 <p className="mt-4 leading-7 text-slate-600">{selected.description}</p>
                 <h3 className="mt-7 font-bold">Examples we accept</h3>

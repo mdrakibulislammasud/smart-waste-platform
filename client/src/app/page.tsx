@@ -1,4 +1,4 @@
-
+﻿
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -125,7 +125,7 @@ export default function HomePage() {
 
             <p className="mt-7 max-w-xl text-base leading-8 text-slate-600 sm:text-lg">
               We make waste collection simple. Book a doorstep pickup, sort
-              responsibly and give recyclable materials a better next life—all
+              responsibly and give recyclable materials a better next lifeâ€”all
               through one easy-to-use platform.
             </p>
 
@@ -453,9 +453,9 @@ export default function HomePage() {
       <section className="section-pad">
         <div className="container-page grid items-center gap-12 lg:grid-cols-[.9fr_1.1fr]">
           <div className="overflow-hidden rounded-[2rem]">
-            <img
+            <Image
               src="https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?auto=format&fit=crop&w=1100&q=85"
-              alt="Green forest and nature"
+              alt="Green forest and nature" width={1100} height={370} unoptimized
               loading="lazy"
               decoding="async"
               className="h-[280px] w-full object-cover sm:h-[370px]"
@@ -480,7 +480,7 @@ export default function HomePage() {
               <Leaf className="shrink-0 text-emerald-800" />
 
               <p className="text-sm font-semibold text-emerald-950">
-                Start with what you can sort today. We’ll help with the next
+                Start with what you can sort today. Weâ€™ll help with the next
                 step.
               </p>
             </div>
@@ -502,7 +502,7 @@ export default function HomePage() {
               </p>
 
               <h2 className="mt-4 text-3xl font-black tracking-tight sm:text-5xl">
-                Let’s make your next pickup count.
+                Letâ€™s make your next pickup count.
               </h2>
 
               <p className="mt-5 leading-7 text-emerald-100/80">

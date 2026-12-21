@@ -1,7 +1,8 @@
-
+﻿
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -203,12 +204,12 @@ export function Navbar() {
                   aria-haspopup="menu"
                   className="flex items-center gap-2 rounded-full border border-slate-200 bg-white py-1.5 pl-1.5 pr-3 text-sm font-semibold text-slate-800 transition hover:border-emerald-300 hover:bg-emerald-50"
                 >
-                  <span className="grid size-9 place-items-center overflow-hidden rounded-full bg-emerald-100 text-emerald-800">
+                  <span className="relative grid size-9 place-items-center overflow-hidden rounded-full bg-emerald-100 text-emerald-800">
                     {session.user.image ? (
-                      <img
+                      <Image
                         src={session.user.image}
                         alt=""
-                        className="size-full object-cover"
+                        fill unoptimized sizes="40px" className="object-cover"
                       />
                     ) : (
                       <UserRound size={18} />
@@ -336,12 +337,12 @@ export function Navbar() {
                     aria-haspopup="menu"
                     className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left transition hover:bg-slate-50"
                   >
-                    <span className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-full bg-emerald-100 text-emerald-800">
+                    <span className="relative grid size-10 shrink-0 place-items-center overflow-hidden rounded-full bg-emerald-100 text-emerald-800">
                       {session.user.image ? (
-                        <img
+                        <Image
                           src={session.user.image}
                           alt=""
-                          className="size-full object-cover"
+                          fill unoptimized sizes="40px" className="object-cover"
                         />
                       ) : (
                         <UserRound size={18} />
