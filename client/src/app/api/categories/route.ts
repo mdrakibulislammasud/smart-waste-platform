@@ -21,7 +21,7 @@ function getApiCandidates(): string[] {
     const parsed = new URL(withApiPath);
     if (parsed.hostname === "localhost") {
       parsed.hostname = "127.0.0.1";
-      candidates.push(parsed.toString().replace(/\/$/, ""));
+      candidates.push(parsed.toString().replace(/\/+$/, ""));
     }
   } catch {
     // The fetch below will return a controlled error for an invalid URL.
