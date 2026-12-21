@@ -3,7 +3,7 @@ import { useCallback,useEffect,useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { getApiBearerToken } from "@/lib/api-token";
-const API=(process.env.NEXT_PUBLIC_API_URL??"http://localhost:5000/api").replace(/\/$/,"");
+const API=(process.env.NEXT_PUBLIC_API_URL??"http://localhost:5000/api").replace(/\/+$/,"");
 type Waste={_id:string;categorySnapshotName:string;estimatedWeight:number;unitPrice:number;actualWeight?:number|null};
 type Detail={_id:string;requestNumber:string;status:string;pickupAddress:string;additionalInstructions:string;fees?:{finalCollectionFee?:number|null;estimatedCollectionFee?:number};items:Waste[];schedule:{preferredDate:string;preferredTimeSlot:string;confirmedDate?:string|null;confirmedTimeSlot?:string};area?:{name:string;cityOrDistrict:string}|null;customer?:{name?:string;email?:string;phone?:string}|null;collectionNotes?:string;collectionProofImage?:string};
 export default function OperatorRequestDetail(){const params=useParams<{id:string}>();const id=params.id;const [item,setItem]=useState<Detail|null>(null);const [date,setDate]=useState("");const [slot,setSlot]=useState("");const [weights,setWeights]=useState<Record<string,string>>({});const [notes,setNotes]=useState("");const [proof,setProof]=useState("");const [file,setFile]=useState<File|null>(null);const [busy,setBusy]=useState(false);const [error,setError]=useState("");const [message,setMessage]=useState("");

@@ -6,7 +6,7 @@ import { getApiBearerToken } from "@/lib/api-token";
 import { PersonalCharts } from "@/components/dashboard/AnalyticsCharts";
 import { DashboardSkeleton } from "@/components/ui/skeleton";
 import { DashboardHero, DashboardSectionTitle, MetricCard, dashboardButton } from "@/components/dashboard/DashboardUI";
-const API=(process.env.NEXT_PUBLIC_API_URL??"http://localhost:5000/api").replace(/\/$/,"");
+const API=(process.env.NEXT_PUBLIC_API_URL??"http://localhost:5000/api").replace(/\/+$/,"");
 type RequestItem={_id:string;requestNumber:string;status:string;paymentStatus:string;createdAt:string;fees?:{finalCollectionFee?:number|null};items:{categorySnapshotName:string;actualWeight?:number|null;estimatedWeight:number}[]};
 type DashboardData={summary:Record<string,number>;charts:Record<string,Record<string,string|number|undefined>[]>;recentRequests:RequestItem[]};
 export default function CustomerDashboardPage(){const [data,setData]=useState<DashboardData|null>(null);const [error,setError]=useState("");const [loading,setLoading]=useState(true);

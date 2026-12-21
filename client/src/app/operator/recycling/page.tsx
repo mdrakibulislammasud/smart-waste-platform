@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { getApiBearerToken } from "@/lib/api-token";
-const API = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000/api").replace(/\/$/, "");
+const API = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000/api").replace(/\/+$/, "");
 type Center = { _id: string; name: string; address: string; acceptedCategories?: string[] };
 type Waste = { _id: string; category: string; categorySnapshotName: string; actualWeight: number | null; recyclableWeight: number; nonRecyclableWeight: number; processingStatus: "PENDING" | "PROCESSED"; processingNotes?: string; recyclingCenter?: Center | string | null };
 type RecyclingRequest = { _id: string; requestNumber: string; items: Waste[]; area?: { name: string; cityOrDistrict: string } };

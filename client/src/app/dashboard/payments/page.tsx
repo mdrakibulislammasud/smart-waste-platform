@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ArrowRight, CreditCard, Loader2 } from "lucide-react";
 import { getApiBearerToken } from "@/lib/api-token";
 
-const API = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000/api").replace(/\/$/, "");
+const API = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000/api").replace(/\/+$/, "");
 type PaymentRow = { _id: string; collectionRequest: { requestNumber?: string; status?: string; paymentStatus?: string } | string; amount: number; currency: string; provider: string; transactionId?: string; status: string; createdAt: string; gatewayResponse?: { cardType?: string; cardBrand?: string } };
 const money = (n: number, c: string) => new Intl.NumberFormat("en-BD", { style: "currency", currency: c || "BDT", maximumFractionDigits: 2 }).format(n);
 const pill: Record<string,string> = { PAID:"bg-emerald-100 text-emerald-800", PENDING:"bg-amber-100 text-amber-800", FAILED:"bg-red-100 text-red-700", CANCELLED:"bg-slate-100 text-slate-600" };

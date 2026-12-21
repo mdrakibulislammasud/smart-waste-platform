@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { getApiBearerToken } from "@/lib/api-token";
-const API=(process.env.NEXT_PUBLIC_API_URL??"http://localhost:5000/api").replace(/\/$/,"");
+const API=(process.env.NEXT_PUBLIC_API_URL??"http://localhost:5000/api").replace(/\/+$/,"");
 type Waste={categorySnapshotName:string;estimatedWeight:number;actualWeight?:number|null};
 type RequestItem={_id:string;requestNumber:string;status:string;createdAt:string;pickupAddress:string;schedule?:{preferredDate?:string};items:Waste[];customerName?:string;area?:{name:string;cityOrDistrict:string}|null};
 type PageInfo={page:number;limit:number;total:number;totalPages:number};

@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ArrowLeft, CheckCircle2, CreditCard, Loader2, RefreshCw } from "lucide-react";
 import { useParams } from "next/navigation";
 import { getApiBearerToken } from "@/lib/api-token";
-const API = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000/api").replace(/\/$/, "");
+const API = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000/api").replace(/\/+$/, "");
 type Payment = { _id:string; amount:number; currency:string; provider:string; transactionId?:string; providerSessionId?:string; status:string; createdAt:string; verifiedAt?:string|null; gatewayResponse?:{cardType?:string;cardBrand?:string;bankTransactionId?:string}|unknown };
 type RequestInfo = { requestNumber:string; status:string; paymentStatus:string; fees?:{finalCollectionFee:number;currency:string} };
 const money=(n:number,c:string)=>new Intl.NumberFormat("en-BD",{style:"currency",currency:c||"BDT",maximumFractionDigits:2}).format(n);

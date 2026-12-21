@@ -6,7 +6,7 @@ import { getApiBearerToken } from "@/lib/api-token";
 import { PersonalCharts } from "@/components/dashboard/AnalyticsCharts";
 import { DashboardSkeleton } from "@/components/ui/skeleton";
 import { DashboardHero, DashboardSectionTitle, MetricCard, dashboardButton } from "@/components/dashboard/DashboardUI";
-const API=(process.env.NEXT_PUBLIC_API_URL??"http://localhost:5000/api").replace(/\/$/,"");
+const API=(process.env.NEXT_PUBLIC_API_URL??"http://localhost:5000/api").replace(/\/+$/,"");
 type Item={_id:string;requestNumber:string;status:string;createdAt:string;pickupAddress:string;items:{categorySnapshotName:string;estimatedWeight:number;actualWeight?:number|null}[];area?:{name:string;cityOrDistrict:string}|null};
 type DashboardData={summary:Record<string,number>;charts:Record<string,Record<string,string|number|undefined>[]>;recentRequests:Item[]};
 export default function OperatorDashboard(){const [data,setData]=useState<DashboardData|null>(null);const [error,setError]=useState("");const [loading,setLoading]=useState(true);
