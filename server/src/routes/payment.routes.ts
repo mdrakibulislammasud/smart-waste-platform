@@ -85,6 +85,9 @@ async function markPaymentPaid(payment: InstanceType<typeof Payment>, verified: 
     await payment.save();
     return payment;
   }
+  // SSLCommerz may retry callbacks after the request has already advanced to
+  // COMPLETED. A verified, already-recorded payment must remain idempotent.
+  if (request.paymentStatus === "PAID" && payment.status === "PAID") return payment;
   if (request.status === "PAID" || request.paymentStatus === "PAID") {
     const winner = await Payment.findOne({ collectionRequest: request._id, status: "PAID" });
     if (winner && String(winner._id) !== String(payment._id)) {
@@ -170,7 +173,7 @@ paymentRouter.post("/checkout/:requestId", asyncRoute(async (req, res) => {
   if (request.status !== "AWAITING_PAYMENT" || request.fees.finalCollectionFee == null) throw httpError("This request is not ready for payment.", 409);
   if (request.fees.currency.toUpperCase() !== "BDT") throw httpError("SSLCommerz checkout currently requires BDT currency.", 409);
   const amount = moneyAmount(request.fees.finalCollectionFee);
-  if (!Number.isFinite(amount) || amount < 10 || amount > 500000) throw httpError("SSLCommerz supports transaction amounts from BDT 10.00 to BDT 500,000.00.", 400);
+  if (!Number.isFinite(amount) || amount < 10 || amount > 500000) throw httpError(amount < 10 ? "The final collection fee is below SSLCommerz minimum (BDT 10.00). The fee has not been increased. Please contact the service administrator for an approved alternative payment arrangement." : "SSLCommerz supports transaction amounts up to BDT 500,000.00.", 400);
   const { storeId, storePassword } = credentials();
   const existingPending = await Payment.findOne({ collectionRequest: request._id, customer: customerId, status: "PENDING" });
   if (existingPending) throw httpError("A payment attempt is already pending. Refresh payment details or wait for SSLCommerz confirmation.", 409);
@@ -178,9 +181,20 @@ paymentRouter.post("/checkout/:requestId", asyncRoute(async (req, res) => {
   const name = stringValue(user?.name, "EcoCollect Customer").slice(0, 50);
   const email = stringValue(user?.email).slice(0, 50);
   const phone = stringValue(user?.phoneNumber || user?.phone).replace(/[^\d+]/g, "").slice(0, 20);
-  if (!email || !phone) throw httpError("Please add a valid email address and phone number to your account before payment.", 400);
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw httpError("Your account email address is missing or invalid. Update your profile before payment.", 400);
+  if (phone.replace(/\D/g, "").length < 7) throw httpError("Your phone number is missing or invalid. Add a valid phone number in Profile Settings before payment.", 400);
   const tranId = makeTransactionId();
-  const payment = await Payment.create({ collectionRequest: request._id, customer: customerId, amount, currency: "BDT", provider: "SSLCOMMERZ", status: "PENDING", transactionId: tranId, providerSessionId: "", idempotencyKey: randomUUID() });
+  let payment: InstanceType<typeof Payment>;
+  try {
+    payment = await Payment.create({ collectionRequest: request._id, customer: customerId, amount, currency: "BDT", provider: "SSLCOMMERZ", status: "PENDING", transactionId: tranId, providerSessionId: "", idempotencyKey: randomUUID() });
+  } catch (error) {
+    // The unique partial index is the final guard against two simultaneous
+    // checkout requests creating more than one active payment attempt.
+    if (typeof error === "object" && error !== null && "code" in error && error.code === 11000) {
+      throw httpError("A payment attempt is already being created for this request. Please check Payment History.", 409);
+    }
+    throw error;
+  }
   try {
     const address = stringValue(request.pickupAddress, "Dhaka").replace(/\s+/g, " ").slice(0, 50) || "Dhaka";
     const session = await gatewayPost(gatewayUrl("/gwprocess/v4/api.php"), {
@@ -211,6 +225,36 @@ paymentRouter.get("/:id", asyncRoute(async (req, res) => {
   const request = await CollectionRequest.findOne({ _id: item.collectionRequest, customer: customerId }).select("requestNumber status paymentStatus fees.finalCollectionFee fees.currency").lean();
   res.json({ item, request });
 }));
+paymentRouter.post("/:id/verify", asyncRoute(async (req, res) => {
+  const item = await Payment.findOne({ _id: objectId(req.params.id), customer: objectId(req.user!.id) });
+  if (!item) throw httpError("Payment record not found.", 404);
+  if (item.status === "PAID") {
+    const request = await CollectionRequest.findById(item.collectionRequest).select("requestNumber status paymentStatus fees.finalCollectionFee fees.currency").lean();
+    return res.json({ item, request, message: "This payment is already verified." });
+  }
+
+  // A page refresh alone cannot verify a gateway transaction. Query SSLCommerz
+  // from the server, then validate any successful transaction with its val_id.
+  const gatewayResult = await queryByTransactionId(item.transactionId);
+  if (gatewayResult && gatewayResult.tran_id === item.transactionId) {
+    const gatewayStatus = stringValue(gatewayResult.status).toUpperCase();
+    if (["VALID", "VALIDATED"].includes(gatewayStatus)) {
+      const valId = stringValue(gatewayResult.val_id);
+      if (valId) await markPaymentPaid(item, await validateByValId(valId));
+    } else if (["FAILED", "CANCELLED", "EXPIRED", "UNATTEMPTED"].includes(gatewayStatus)) {
+      await recordNonSuccess(item.transactionId);
+    }
+  }
+
+  const refreshed = await Payment.findById(item._id);
+  const request = await CollectionRequest.findById(item.collectionRequest).select("requestNumber status paymentStatus fees.finalCollectionFee fees.currency").lean();
+  return res.json({ item: refreshed, request, message: refreshed?.status === "PAID"
+    ? "SSLCommerz verified the payment successfully."
+    : refreshed?.status === "FAILED" || refreshed?.status === "CANCELLED"
+      ? "This payment attempt was not successful. You can retry while the request is awaiting payment."
+      : "No final gateway confirmation is available yet. Check again shortly." });
+}));
+
 paymentRouter.post("/:id/cancel", asyncRoute(async (req, res) => {
   const item = await Payment.findOne({ _id: objectId(req.params.id), customer: objectId(req.user!.id) });
   if (!item) throw httpError("Payment record not found.", 404);
