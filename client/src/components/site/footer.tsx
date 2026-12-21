@@ -17,7 +17,11 @@ import {
 import { authClient } from "@/lib/auth-client";
 import { ROLE_HOME, isUserRole } from "@/lib/role-routing";
 
-type Category = { _id: string; name: string };
+type Category = {
+  _id: string;
+  name: string;
+};
+
 type SocialLink = {
   label: string;
   href: string;
@@ -37,7 +41,7 @@ const socialLinks: SocialLink[] = [
   },
   {
     label: "LinkedIn",
-    href: "https://www.linkedin.com/",
+    href: "https://www.linkedin.com/in/md-masud-r/",
     icon: Linkedin,
   },
   {
@@ -50,8 +54,8 @@ const socialLinks: SocialLink[] = [
 const linkClass =
   "w-fit transition-colors duration-200 hover:text-white";
 
-const supportEmail = process.env.NEXT_PUBLIC_SUPPORT_EMAIL || "support@ecocycle.example";
-const supportPhone = process.env.NEXT_PUBLIC_SUPPORT_PHONE || "+880 1700-000000";
+const supportEmail = "mdrakibulislammasud2@gmail.com";
+const supportPhone = "+8801810430961";
 
 export function Footer() {
   const { data: session } = authClient.useSession();
@@ -96,6 +100,7 @@ export function Footer() {
   return (
     <footer className="bg-[#102b20] text-white">
       <div className="container-page grid grid-cols-1 gap-x-8 gap-y-10 py-14 sm:grid-cols-2 lg:grid-cols-5 lg:gap-8 lg:py-16">
+
         {/* Brand & Description */}
         <div className="sm:col-span-2 lg:col-span-1">
           <Link
@@ -128,12 +133,15 @@ export function Footer() {
             <Link href="/" className={linkClass}>
               Home
             </Link>
+
             <Link href="/#about-us" className={linkClass}>
               About Us
             </Link>
+
             <Link href="/services" className={linkClass}>
               Our Services
             </Link>
+
             <Link href="/services#how-it-works" className={linkClass}>
               How It Works
             </Link>
@@ -185,6 +193,7 @@ export function Footer() {
                 <Link href="/sign-in" className={linkClass}>
                   Sign In
                 </Link>
+
                 <Link href="/sign-up" className={linkClass}>
                   Create Account
                 </Link>
@@ -207,26 +216,41 @@ export function Footer() {
 
           <div className="mt-5 grid gap-4 text-sm text-emerald-100/70">
             <p className="flex items-start gap-3 leading-6">
-              <MapPin size={17} className="mt-1 shrink-0 text-emerald-300" />
+              <MapPin
+                size={17}
+                className="mt-1 shrink-0 text-emerald-300"
+              />
               <span>Serving communities across Bangladesh</span>
             </p>
 
             <p className="flex items-start gap-3 break-all leading-6">
-              <Mail size={17} className="mt-1 shrink-0 text-emerald-300" />
-              <span>{supportEmail}</span>
+              <Mail
+                size={17}
+                className="mt-1 shrink-0 text-emerald-300"
+              />
+              <a
+                href={`mailto:${supportEmail}`}
+                className="transition-colors hover:text-white"
+              >
+                {supportEmail}
+              </a>
             </p>
 
             <p className="flex items-start gap-3 leading-6">
-              <Phone size={17} className="mt-1 shrink-0 text-emerald-300" />
-              <span>
+              <Phone
+                size={17}
+                className="mt-1 shrink-0 text-emerald-300"
+              />
+              <a
+                href={`tel:${supportPhone}`}
+                className="transition-colors hover:text-white"
+              >
                 {supportPhone}
-                <span className="ml-1 text-xs text-emerald-100/40">
-                  (Demo)
-                </span>
-              </span>
+              </a>
             </p>
           </div>
 
+          {/* Social Media */}
           <div className="mt-6">
             <h3 className="text-xs font-semibold uppercase tracking-wider text-emerald-300">
               Follow Us

@@ -1,4 +1,4 @@
-﻿
+
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 
 import { CategoryBrowser } from "@/components/categories/category-browser";
+import { RequestCollectionCTA } from "@/components/site/request-collection-cta";
 
 const services = [
   {
@@ -125,13 +126,12 @@ export default function HomePage() {
 
             <p className="mt-7 max-w-xl text-base leading-8 text-slate-600 sm:text-lg">
               We make waste collection simple. Book a doorstep pickup, sort
-              responsibly and give recyclable materials a better next lifeâ€”all
+              responsibly and give recyclable materials a better next life—all
               through one easy-to-use platform.
             </p>
 
             <div className="mt-9 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-              <Link
-                href="/sign-up"
+              <RequestCollectionCTA
                 className="group inline-flex min-h-14 items-center justify-center gap-3 rounded-full bg-emerald-700 px-7 py-4 text-sm font-extrabold text-white shadow-xl shadow-emerald-900/15 transition duration-200 hover:-translate-y-1 hover:bg-emerald-800 hover:shadow-2xl hover:shadow-emerald-900/20 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-500/25"
               >
                 Request Waste Pickup
@@ -139,7 +139,7 @@ export default function HomePage() {
                   size={18}
                   className="transition-transform group-hover:translate-x-1"
                 />
-              </Link>
+              </RequestCollectionCTA>
 
               <Link
                 href="/services"
@@ -480,7 +480,7 @@ export default function HomePage() {
               <Leaf className="shrink-0 text-emerald-800" />
 
               <p className="text-sm font-semibold text-emerald-950">
-                Start with what you can sort today. Weâ€™ll help with the next
+                Start with what you can sort today. We’ll help with the next
                 step.
               </p>
             </div>
@@ -502,7 +502,7 @@ export default function HomePage() {
               </p>
 
               <h2 className="mt-4 text-3xl font-black tracking-tight sm:text-5xl">
-                Letâ€™s make your next pickup count.
+                Let’s make your next pickup count.
               </h2>
 
               <p className="mt-5 leading-7 text-emerald-100/80">
@@ -510,12 +510,11 @@ export default function HomePage() {
                 more responsible collection.
               </p>
 
-              <Link
-                href="/sign-up"
+              <RequestCollectionCTA
                 className="mt-8 inline-flex items-center justify-center gap-2 rounded-full bg-white px-7 py-4 text-sm font-extrabold text-emerald-800 transition hover:-translate-y-1"
               >
                 Get started today <ArrowUpRight size={17} />
-              </Link>
+              </RequestCollectionCTA>
             </div>
           </div>
         </div>
