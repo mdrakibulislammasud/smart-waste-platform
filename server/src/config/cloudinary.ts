@@ -7,7 +7,22 @@ cloudinary.config({
   secure: true,
 });
 
+
+function assertCloudinaryConfigured(): void {
+  const missing: string[] = [];
+  if (!process.env.CLOUDINARY_CLOUD_NAME?.trim()) missing.push("CLOUDINARY_CLOUD_NAME");
+  if (!process.env.CLOUDINARY_API_KEY?.trim()) missing.push("CLOUDINARY_API_KEY");
+  if (!process.env.CLOUDINARY_API_SECRET?.trim()) missing.push("CLOUDINARY_API_SECRET");
+  if (missing.length) {
+    throw Object.assign(
+      new Error(`Image upload is not configured. Set ${missing.join(", ")} in the server environment.`),
+      { status: 503 },
+    );
+  }
+}
+
 export function uploadCategoryImage(buffer: Buffer): Promise<{ url: string; publicId: string }> {
+  assertCloudinaryConfigured();
   return new Promise((resolve, reject) => {
     const stream = cloudinary.uploader.upload_stream(
       { folder: "smart-waste/categories", resource_type: "image", allowed_formats: ["jpg", "jpeg", "png", "webp"] },
@@ -25,6 +40,7 @@ export async function deleteCategoryImage(publicId: string): Promise<void> {
 }
 
 export function uploadWasteImage(buffer: Buffer): Promise<{ url: string; publicId: string }> {
+  assertCloudinaryConfigured();
   return new Promise((resolve, reject) => {
     const stream = cloudinary.uploader.upload_stream(
       { folder: "smart-waste/requests", resource_type: "image", allowed_formats: ["jpg", "jpeg", "png", "webp"] },
@@ -39,6 +55,7 @@ export function uploadWasteImage(buffer: Buffer): Promise<{ url: string; publicI
 
 
 export function uploadProfileImage(buffer: Buffer): Promise<{ url: string; publicId: string }> {
+  assertCloudinaryConfigured();
   return new Promise((resolve, reject) => {
     const stream = cloudinary.uploader.upload_stream(
       {

@@ -39,6 +39,39 @@ function handleMulter(req: Request, res: Response, next: NextFunction) {
   });
 }
 
+function internalOperatorsUrl(path: string): string {
+  const baseUrl = process.env.CLIENT_APP_URL?.trim() || "http://localhost:3000";
+  const secret = process.env.INTERNAL_API_SECRET?.trim();
+  if (!secret) {
+    throw Object.assign(
+      new Error("Operator management is not configured. Set the same INTERNAL_API_SECRET in the client and server environments."),
+      { status: 503 },
+    );
+  }
+  return `${baseUrl.replace(/\/+$/, "")}${path}`;
+}
+
+async function callInternalOperators(path: string, init: RequestInit = {}): Promise<{ status: number; data: unknown }> {
+  const url = internalOperatorsUrl(path);
+  const secret = process.env.INTERNAL_API_SECRET!.trim();
+  const response = await fetch(url, {
+    ...init,
+    headers: {
+      "x-internal-api-secret": secret,
+      ...(init.body ? { "content-type": "application/json" } : {}),
+    },
+    cache: "no-store",
+  });
+  const data: unknown = await response.json().catch(() => ({ message: "Operator management service returned an invalid response." }));
+  if (response.status === 401) {
+    throw Object.assign(
+      new Error("Operator management service rejected the internal credential. Ensure INTERNAL_API_SECRET is identical in the client and server environments."),
+      { status: 503 },
+    );
+  }
+  return { status: response.status, data };
+}
+
 // Collection request administration: approval, assignment, rejection and reassignment.
 const requestIdSchema = z.string().refine((value) => Types.ObjectId.isValid(value), "Invalid request id.");
 const assignmentInput = z.object({ operatorId: z.string().refine((value) => Types.ObjectId.isValid(value), "Select a valid operator.") });
@@ -289,23 +322,25 @@ adminRouter.get("/operators/:id/details", asyncRoute(async (req, res) => {
 // Operators are Better Auth users. Provisioning is delegated to the private Next.js auth route.
 adminRouter.get("/operators", asyncRoute(async (req, res) => {
   const q = pageQuery.parse(req.query); const params = new URLSearchParams({ page: String(q.page), limit: String(q.limit), search: q.search, active: q.active });
-  const response = await fetch(`${process.env.CLIENT_APP_URL ?? "http://localhost:3000"}/api/internal/operators?${params}`, { headers: { "x-internal-api-secret": process.env.INTERNAL_API_SECRET ?? "" }, cache: "no-store" });
-  const data: unknown = await response.json(); res.status(response.status).json(data);
+  const result = await callInternalOperators(`/api/internal/operators?${params}`);
+  res.status(result.status).json(result.data);
 }));
 adminRouter.post("/operators", asyncRoute(async (req, res) => {
   const input = z.object({ name: z.string().trim().min(2).max(100), email: z.string().email(), phone: z.string().trim().min(7).max(30).regex(/^[+0-9()\s-]+$/), temporaryPassword: z.string().min(12).max(128) }).parse(req.body);
-  const response = await fetch(`${process.env.CLIENT_APP_URL ?? "http://localhost:3000"}/api/internal/operators`, { method: "POST", headers: { "content-type": "application/json", "x-internal-api-secret": process.env.INTERNAL_API_SECRET ?? "" }, body: JSON.stringify(input) });
-  const data: unknown = await response.json(); res.status(response.status).json(data);
+  const result = await callInternalOperators("/api/internal/operators", { method: "POST", body: JSON.stringify(input) });
+  res.status(result.status).json(result.data);
 }));
 adminRouter.patch("/operators/:id", asyncRoute(async (req, res) => {
   const id = z.string().min(1).max(128).parse(req.params.id); const body = z.object({ isActive: z.boolean().optional(), name: z.string().trim().min(2).max(100).optional(), phone: z.string().trim().max(30).optional() }).refine((v) => Object.keys(v).length > 0).parse(req.body);
-  const response = await fetch(`${process.env.CLIENT_APP_URL ?? "http://localhost:3000"}/api/internal/operators/${encodeURIComponent(id)}`, { method: "PATCH", headers: { "content-type": "application/json", "x-internal-api-secret": process.env.INTERNAL_API_SECRET ?? "" }, body: JSON.stringify(body) });
-  const data: unknown = await response.json(); res.status(response.status).json(data);
+  const result = await callInternalOperators(`/api/internal/operators/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify(body) });
+  res.status(result.status).json(result.data);
 }));
 adminRouter.delete("/operators/:id", asyncRoute(async (req, res) => {
   const id = z.string().min(1).max(128).parse(req.params.id); const used = await CollectionRequest.exists({ operator: id });
-  const response = await fetch(`${process.env.CLIENT_APP_URL ?? "http://localhost:3000"}/api/internal/operators/${encodeURIComponent(id)}`, { method: "PATCH", headers: { "content-type": "application/json", "x-internal-api-secret": process.env.INTERNAL_API_SECRET ?? "" }, body: JSON.stringify({ isActive: !used }) });
-  if (used) { const data: unknown = await response.json(); return res.json({ action: "deactivated", message: "Operator is assigned to collection requests, so the account was deactivated.", data }); }
-  const deleteResponse = await fetch(`${process.env.CLIENT_APP_URL ?? "http://localhost:3000"}/api/internal/operators/${encodeURIComponent(id)}`, { method: "DELETE", headers: { "x-internal-api-secret": process.env.INTERNAL_API_SECRET ?? "" } });
-  const data: unknown = await deleteResponse.json(); res.status(deleteResponse.status).json(data);
+  if (used) {
+    const result = await callInternalOperators(`/api/internal/operators/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify({ isActive: false }) });
+    return res.status(result.status).json({ action: "deactivated", message: "Operator is assigned to collection requests, so the account was deactivated.", data: result.data });
+  }
+  const result = await callInternalOperators(`/api/internal/operators/${encodeURIComponent(id)}`, { method: "DELETE" });
+  res.status(result.status).json(result.data);
 }));
