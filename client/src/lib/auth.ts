@@ -40,7 +40,7 @@ export const auth = betterAuth({
       },
       phone: {
         type: "string",
-        required: false,
+        required: true,
       },
       isActive: {
         type: "boolean",
