@@ -9,7 +9,7 @@ import { ROLE_HOME, isUserRole } from "@/lib/role-routing";
 import { getApiBearerToken } from "@/lib/api-token";
 
 type NotificationItem = { _id: string; title: string; message: string; type: string; isRead: boolean; createdAt: string; collectionRequest?: string | null };
-const API = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000/api").replace(/\/$/, "");
+const API = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000/api").replace(/\/+$/, "");
 
 export default function NotificationsPage() {
   const router = useRouter();
