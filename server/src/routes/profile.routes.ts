@@ -34,7 +34,7 @@ profileRouter.patch("/me", asyncRoute(async (req, res) => {
   if (!Types.ObjectId.isValid(req.user!.id)) throw httpError("Invalid user identity.", 401);
   const body = z.object({
     name: z.string().trim().min(2, "Name must contain at least 2 characters.").max(80),
-    phone: z.string().trim().max(25).optional().default(""),
+    phone: z.string().trim().min(7, "Enter your phone number.").max(25).regex(/^[+0-9()\s-]+$/, "Enter a valid phone number.").refine((value) => value.replace(/\D/g, "").length >= 7, "Enter a valid phone number."),
     address: z.string().trim().max(250).optional().default(""),
   }).strict().parse(req.body);
 

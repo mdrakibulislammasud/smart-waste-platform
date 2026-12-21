@@ -45,7 +45,7 @@ export function ProfileSettings({ role }: Props) {
       const token = await getApiBearerToken();
       const response = await fetch(`${API}/profile/me`, {
         method: "PATCH", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ name, phone, address }),
+        body: JSON.stringify({ name, phone: phone.trim(), address }),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.message ?? "Could not save profile.");
@@ -106,7 +106,7 @@ export function ProfileSettings({ role }: Props) {
         <div className="grid gap-5 sm:grid-cols-2">
           <label className="block text-sm font-semibold text-slate-700">Full name <span className="text-rose-500">*</span><input required minLength={2} maxLength={80} value={name} onChange={e=>setName(e.target.value)} className="mt-2 w-full rounded-xl border border-slate-200 px-4 py-3 font-normal outline-none transition focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10" placeholder="Your full name"/></label>
           <label className="block text-sm font-semibold text-slate-700">Email address<input readOnly value={profile?.email ?? ""} className="mt-2 w-full cursor-not-allowed rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 font-normal text-slate-500"/></label>
-          <label className="block text-sm font-semibold text-slate-700"><span className="inline-flex items-center gap-2"><Phone size={15}/> Phone number</span> <span className="font-normal text-slate-400">(optional)</span><input type="tel" maxLength={25} value={phone} onChange={e=>setPhone(e.target.value)} className="mt-2 w-full rounded-xl border border-slate-200 px-4 py-3 font-normal outline-none transition focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10" placeholder="Your phone number"/></label>
+          <label className="block text-sm font-semibold text-slate-700"><span className="inline-flex items-center gap-2"><Phone size={15}/> Phone number</span> <span className="text-rose-500">*</span><input required type="tel" minLength={7} maxLength={25} pattern="[+0-9()\s-]{7,25}" value={phone} onChange={e=>setPhone(e.target.value)} className="mt-2 w-full rounded-xl border border-slate-200 px-4 py-3 font-normal outline-none transition focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10" placeholder="+880 1XXXXXXXXX"/></label>
           <label className="block text-sm font-semibold text-slate-700"><span className="inline-flex items-center gap-2"><MapPin size={15}/> Address</span> <span className="font-normal text-slate-400">(optional)</span><input maxLength={250} value={address} onChange={e=>setAddress(e.target.value)} className="mt-2 w-full rounded-xl border border-slate-200 px-4 py-3 font-normal outline-none transition focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10" placeholder="Your address"/></label>
         </div>
         <div className="flex justify-end border-t border-slate-100 pt-5"><button disabled={saving} className="inline-flex items-center gap-2 rounded-xl bg-emerald-700 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-emerald-900/10 transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-60"><Save size={16}/>{saving ? "Saving…" : "Save changes"}</button></div>
