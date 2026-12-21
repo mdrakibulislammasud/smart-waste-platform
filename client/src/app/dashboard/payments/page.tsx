@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { ArrowRight, CreditCard, Loader2, ReceiptText } from "lucide-react";
+import { ArrowRight, CreditCard, Loader2 } from "lucide-react";
 import { getApiBearerToken } from "@/lib/api-token";
 
 const API = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000/api").replace(/\/$/, "");

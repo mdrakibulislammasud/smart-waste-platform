@@ -401,8 +401,6 @@ export function RequestForm() {
       setAreaId("");
       return;
     }
-    const normalize = (value: string) =>
-      value.trim().toLowerCase().replace(/\s+/g, " ");
     // A district may contain multiple Admin-managed service areas. Never
     // silently choose the first one; require the customer to select the area.
     setAreaId("");
