@@ -49,6 +49,7 @@ adminRouter.get("/requests", asyncRoute(async (req, res) => {
     paymentStatus: z.enum(["all", "UNPAID", "PENDING", "PAID", "FAILED"]).default("all"),
     page: z.coerce.number().int().min(1).default(1),
     limit: z.coerce.number().int().min(1).max(50).default(10),
+    sort: z.enum(["newest", "oldest", "amount-high", "amount-low"]).default("newest"),
   }).parse(req.query);
   const filter: Record<string, unknown> = {};
   if (q.status !== "all") filter.status = q.status;
@@ -63,7 +64,7 @@ adminRouter.get("/requests", asyncRoute(async (req, res) => {
     ];
   }
   const [items, total, operators] = await Promise.all([
-    CollectionRequest.find(filter).populate("area", "name cityOrDistrict").populate("items.recyclingCenter", "name address").sort({ createdAt: -1 }).skip((q.page - 1) * q.limit).limit(q.limit).lean(),
+    CollectionRequest.find(filter).populate("area", "name cityOrDistrict").populate("items.recyclingCenter", "name address").sort(q.sort === "oldest" ? { createdAt: 1 } : q.sort === "amount-high" ? { "fees.estimatedCollectionFee": -1 } : q.sort === "amount-low" ? { "fees.estimatedCollectionFee": 1 } : { createdAt: -1 }).skip((q.page - 1) * q.limit).limit(q.limit).lean(),
     CollectionRequest.countDocuments(filter),
     db ? db.collection("user").find({ role: "operator", isActive: { $ne: false } }, { projection: { name: 1, email: 1, phone: 1 } }).sort({ name: 1 }).toArray() : Promise.resolve([]),
   ]);
@@ -76,6 +77,25 @@ adminRouter.get("/requests", asyncRoute(async (req, res) => {
     pagination: { page: q.page, limit: q.limit, total, totalPages: Math.ceil(total / q.limit) },
   });
 }));
+adminRouter.get("/requests/:id", asyncRoute(async (req, res) => {
+  const id = requestIdSchema.parse(req.params.id);
+  const item = await CollectionRequest.findById(id).populate("area", "name cityOrDistrict").populate("items.recyclingCenter", "name address").lean();
+  if (!item) throw Object.assign(new Error("Request not found."), { status: 404 });
+  const db = mongoose.connection.db;
+  const customer = db ? await db.collection("user").findOne({ _id: item.customer }, { projection: { name: 1, email: 1, phone: 1 } }) : null;
+  const operator = db && item.operator ? await db.collection("user").findOne({ _id: item.operator }, { projection: { name: 1, email: 1, phone: 1 } }) : null;
+  res.json({ item: { ...item, customer: customer ? { name: customer.name, email: customer.email, phone: customer.phone } : null, operator: operator ? { name: operator.name, email: operator.email, phone: operator.phone } : null } });
+}));
+adminRouter.patch("/requests/:id/cancel", asyncRoute(async (req, res) => {
+  const id = requestIdSchema.parse(req.params.id);
+  const body = z.object({ reason: z.string().trim().max(1000).optional().default("Cancelled by admin before collection started.") }).parse(req.body ?? {});
+  const item = await CollectionRequest.findById(id);
+  if (!item) throw Object.assign(new Error("Request not found."), { status: 404 });
+  if (!["REQUESTED", "APPROVED", "SCHEDULED"].includes(item.status)) throw Object.assign(new Error("Only requests that have not been collected can be cancelled."), { status: 409 });
+  await transitionStatus(item, "CANCELLED", new Types.ObjectId(req.user!.id), body.reason);
+  res.json({ item, message: "Request cancelled." });
+}));
+
 adminRouter.post("/requests/:id/approve", asyncRoute(async (req, res) => {
   const id = requestIdSchema.parse(req.params.id); const { operatorId } = assignmentInput.parse(req.body);
   const db = mongoose.connection.db; const operator = db ? await db.collection("user").findOne({ _id: new Types.ObjectId(operatorId), role: "operator", isActive: { $ne: false } }) : null;
@@ -84,7 +104,6 @@ adminRouter.post("/requests/:id/approve", asyncRoute(async (req, res) => {
   if (item.status !== "REQUESTED") throw Object.assign(new Error("Only requested items can be approved."), { status: 409 });
   item.operator = new Types.ObjectId(operatorId);
   await transitionStatus(item, "APPROVED", new Types.ObjectId(req.user!.id), "Approved by admin and assigned to an operator.");
-  await Notification.create({ recipient: new Types.ObjectId(operatorId), title: "New collection assignment", message: `${item.requestNumber} has been assigned to you.`, type: "OPERATOR_ASSIGNED", collectionRequest: item._id });
   res.json({ item, message: "Request approved and operator assigned." });
 }));
 adminRouter.patch("/requests/:id/reject", asyncRoute(async (req, res) => {
@@ -102,7 +121,11 @@ adminRouter.patch("/requests/:id/reassign", asyncRoute(async (req, res) => {
   if (!["APPROVED", "SCHEDULED"].includes(item.status)) throw Object.assign(new Error("Only approved or scheduled requests can be reassigned."), { status: 409 });
   const previous = item.operator ? String(item.operator) : ""; item.operator = new Types.ObjectId(operatorId); await item.save();
   const recipients = [item.customer, new Types.ObjectId(operatorId), ...(previous && previous !== operatorId ? [new Types.ObjectId(previous)] : [])];
-  await Notification.insertMany([...new Map(recipients.map((r) => [String(r), r])).values()].map((recipient) => ({ recipient, title: "Operator assignment updated", message: `${item.requestNumber} operator assignment has been updated.`, type: "OPERATOR_ASSIGNED", collectionRequest: item._id })));
+  try {
+    await Notification.insertMany([...new Map(recipients.map((r) => [String(r), r])).values()].map((recipient) => ({ recipient, title: "Operator assignment updated", message: `${item.requestNumber} operator assignment has been updated.`, type: "OPERATOR_ASSIGNED", collectionRequest: item._id })), { ordered: false });
+  } catch (error) {
+    console.error("Operator assignment saved, but notification delivery failed:", error);
+  }
   res.json({ item, message: "Operator assignment updated." });
 }));
 
@@ -160,6 +183,109 @@ adminRouter.post("/areas", asyncRoute(async (req, res) => { const body = parseBo
 adminRouter.patch("/areas/:id", asyncRoute(async (req, res) => { const id = idSchema.parse(req.params.id); const body = parseBody(areaInput.partial(), req.body); const item = await Area.findByIdAndUpdate(id, body, { new: true, runValidators: true }); if (!item) return res.status(404).json({ message: "Area not found." }); res.json({ item }); }));
 adminRouter.delete("/areas/:id", asyncRoute(async (req, res) => { const id = idSchema.parse(req.params.id); const item = await Area.findById(id); if (!item) return res.status(404).json({ message: "Area not found." }); const [usedInRequests, usedInCenters] = await Promise.all([CollectionRequest.exists({ area: id }), RecyclingCenter.exists({ area: id })]); const used = Boolean(usedInRequests || usedInCenters); if (used) { item.isActive = false; await item.save(); return res.json({ action: "deactivated", message: "Area is referenced by existing records, so it was deactivated." }); } await item.deleteOne(); res.json({ action: "deleted", message: "Area deleted." }); }));
 
+// Recycling centers
+const recyclingCenterInput = z.object({
+  name: z.string().trim().min(2).max(160),
+  address: z.string().trim().min(5).max(500),
+  area: idSchema,
+  contactPhone: z.string().trim().max(30).default(""),
+  acceptedCategories: z.array(idSchema).max(100).default([]),
+  isActive: z.boolean().default(true),
+});
+adminRouter.get("/recycling-centers", asyncRoute(async (req, res) => {
+  const q = pageQuery.parse(req.query);
+  const filter: Record<string, unknown> = {};
+  if (q.search) filter.$or = [
+    { name: { $regex: escapeRegex(q.search), $options: "i" } },
+    { address: { $regex: escapeRegex(q.search), $options: "i" } },
+  ];
+  if (q.active !== "all") filter.isActive = q.active === "true";
+  const [items, total] = await Promise.all([
+    RecyclingCenter.find(filter).populate("area", "name cityOrDistrict").populate("acceptedCategories", "name")
+      .sort({ createdAt: -1 }).skip((q.page - 1) * q.limit).limit(q.limit).lean(),
+    RecyclingCenter.countDocuments(filter),
+  ]);
+  res.json(pagination(items, total, q.page, q.limit));
+}));
+adminRouter.post("/recycling-centers", asyncRoute(async (req, res) => {
+  const body = parseBody(recyclingCenterInput, req.body);
+  const acceptedCategories = body.acceptedCategories ?? [];
+  const [area, categories] = await Promise.all([
+    Area.findOne({ _id: body.area, isActive: true }),
+    acceptedCategories.length ? Category.countDocuments({ _id: { $in: acceptedCategories }, isActive: true }) : Promise.resolve(0),
+  ]);
+  if (!area) throw Object.assign(new Error("Choose an active service area."), { status: 400 });
+  if (categories !== acceptedCategories.length) throw Object.assign(new Error("One or more selected categories are invalid or inactive."), { status: 400 });
+  const item = await RecyclingCenter.create(body);
+  const populated = await RecyclingCenter.findById(item._id).populate("area", "name cityOrDistrict").populate("acceptedCategories", "name");
+  res.status(201).json({ item: populated, message: "Recycling center created." });
+}));
+adminRouter.patch("/recycling-centers/:id", asyncRoute(async (req, res) => {
+  const id = idSchema.parse(req.params.id);
+  const body = parseBody(recyclingCenterInput.partial(), req.body);
+  if (body.area) {
+    const area = await Area.findOne({ _id: body.area, isActive: true });
+    if (!area) throw Object.assign(new Error("Choose an active service area."), { status: 400 });
+  }
+  if (body.acceptedCategories?.length) {
+    const count = await Category.countDocuments({ _id: { $in: body.acceptedCategories }, isActive: true });
+    if (count !== body.acceptedCategories.length) throw Object.assign(new Error("One or more selected categories are invalid or inactive."), { status: 400 });
+  }
+  const item = await RecyclingCenter.findByIdAndUpdate(id, body, { new: true, runValidators: true })
+    .populate("area", "name cityOrDistrict").populate("acceptedCategories", "name");
+  if (!item) return res.status(404).json({ message: "Recycling center not found." });
+  res.json({ item, message: "Recycling center updated." });
+}));
+adminRouter.delete("/recycling-centers/:id", asyncRoute(async (req, res) => {
+  const id = idSchema.parse(req.params.id);
+  const item = await RecyclingCenter.findById(id);
+  if (!item) return res.status(404).json({ message: "Recycling center not found." });
+  const referenced = await CollectionRequest.exists({ "items.recyclingCenter": id });
+  if (referenced) {
+    item.isActive = false;
+    await item.save();
+    return res.json({ action: "deactivated", message: "This center is used in recycling records, so it was deactivated instead of deleted." });
+  }
+  await item.deleteOne();
+  res.json({ action: "deleted", message: "Recycling center deleted." });
+}));
+
+// Operator profile, assigned requests and collection performance for Admin review.
+adminRouter.get("/operators/:id/details", asyncRoute(async (req, res) => {
+  const id = z.string().refine((value) => Types.ObjectId.isValid(value), "Invalid operator id.").parse(req.params.id);
+  const operatorId = new Types.ObjectId(id);
+  const db = mongoose.connection.db;
+  const operator = db ? await db.collection("user").findOne(
+    { _id: operatorId, role: "operator" },
+    { projection: { name: 1, email: 1, phone: 1, isActive: 1, createdAt: 1 } },
+  ) : null;
+  if (!operator) throw Object.assign(new Error("Operator not found."), { status: 404 });
+  const [requests, statusCounts, totals] = await Promise.all([
+    CollectionRequest.find({ operator: operatorId })
+      .select("requestNumber status paymentStatus pickupAddress schedule fees items createdAt updatedAt")
+      .populate("area", "name cityOrDistrict")
+      .sort({ createdAt: -1 }).limit(100).lean(),
+    CollectionRequest.aggregate([
+      { $match: { operator: operatorId } },
+      { $group: { _id: "$status", count: { $sum: 1 } } },
+    ]),
+    CollectionRequest.aggregate([
+      { $match: { operator: operatorId } },
+      { $project: {
+        actualKg: { $sum: { $map: { input: "$items", as: "item", in: { $ifNull: ["$$item.actualWeight", 0] } } } },
+        recycledKg: { $sum: { $map: { input: "$items", as: "item", in: { $ifNull: ["$$item.recyclableWeight", 0] } } } },
+        paidAmount: { $cond: [{ $eq: ["$paymentStatus", "PAID"] }, { $ifNull: ["$fees.finalCollectionFee", 0] }, 0] },
+      } },
+      { $group: { _id: null, totalActualKg: { $sum: "$actualKg" }, totalRecycledKg: { $sum: "$recycledKg" }, totalPaidAmount: { $sum: "$paidAmount" }, totalRequests: { $sum: 1 } } },
+    ]),
+  ]);
+  res.json({
+    operator: { id: String(operator._id), name: operator.name ?? "Operator", email: operator.email ?? "", phone: operator.phone ?? "", isActive: operator.isActive !== false, createdAt: operator.createdAt ?? null },
+    statistics: { totalRequests: totals[0]?.totalRequests ?? 0, totalActualKg: Number((totals[0]?.totalActualKg ?? 0).toFixed(2)), totalRecycledKg: Number((totals[0]?.totalRecycledKg ?? 0).toFixed(2)), totalPaidAmount: Number((totals[0]?.totalPaidAmount ?? 0).toFixed(2)), byStatus: Object.fromEntries(statusCounts.map((row) => [String(row._id), Number(row.count)])) },
+    requests,
+  });
+}));
+
 // Operators are Better Auth users. Provisioning is delegated to the private Next.js auth route.
 adminRouter.get("/operators", asyncRoute(async (req, res) => {
   const q = pageQuery.parse(req.query); const params = new URLSearchParams({ page: String(q.page), limit: String(q.limit), search: q.search, active: q.active });
@@ -167,7 +293,7 @@ adminRouter.get("/operators", asyncRoute(async (req, res) => {
   const data: unknown = await response.json(); res.status(response.status).json(data);
 }));
 adminRouter.post("/operators", asyncRoute(async (req, res) => {
-  const input = z.object({ name: z.string().trim().min(2).max(100), email: z.string().email(), phone: z.string().trim().max(30).optional() }).parse(req.body);
+  const input = z.object({ name: z.string().trim().min(2).max(100), email: z.string().email(), phone: z.string().trim().min(7).max(30).regex(/^[+0-9()\s-]+$/), temporaryPassword: z.string().min(12).max(128) }).parse(req.body);
   const response = await fetch(`${process.env.CLIENT_APP_URL ?? "http://localhost:3000"}/api/internal/operators`, { method: "POST", headers: { "content-type": "application/json", "x-internal-api-secret": process.env.INTERNAL_API_SECRET ?? "" }, body: JSON.stringify(input) });
   const data: unknown = await response.json(); res.status(response.status).json(data);
 }));
