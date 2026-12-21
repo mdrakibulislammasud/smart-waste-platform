@@ -256,11 +256,6 @@ export default function ChatPage() {
           </div>
 
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">
-            <span className="hidden items-center gap-1.5 rounded-full border border-emerald-100 bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-800 sm:flex">
-              <span className="size-2 rounded-full bg-emerald-500" />
-              AI Ready
-            </span>
-
             <button
               type="button"
               onClick={clearChat}
@@ -564,9 +559,7 @@ export default function ChatPage() {
             </form>
 
             <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 px-1">
-              <p className="text-[10px] leading-5 text-slate-400 sm:text-[11px]">
-                Enter to send · Shift + Enter for a new line
-              </p>
+              
               <p className="text-[10px] text-slate-400 sm:text-[11px]">
                 Powered by EcoCollect AI
               </p>
