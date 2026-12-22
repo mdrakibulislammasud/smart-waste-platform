@@ -397,8 +397,25 @@ export function RequestForm() {
           areaResponse.json(),
         ]);
         if (active) {
-          setCategories(categoryData.items ?? []);
+          const availableCategories = (categoryData.items ?? []) as Category[];
+          setCategories(availableCategories);
           setAreas(areaData.items ?? []);
+
+          // When a customer starts a pickup from a category detail, carry that
+          // category into the form and skip the redundant category-selection step.
+          const requestedCategoryId = new URLSearchParams(
+            window.location.search,
+          ).get("categoryId");
+          const requestedCategory = requestedCategoryId
+            ? availableCategories.find(
+                (category) => category._id === requestedCategoryId,
+              )
+            : undefined;
+
+          if (requestedCategory) {
+            setSelected([requestedCategory._id]);
+            setStep(1);
+          }
         }
       })
       .catch((e: unknown) => {

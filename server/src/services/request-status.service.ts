@@ -1,4 +1,4 @@
-import mongoose, { Types } from "mongoose";
+import { Types } from "mongoose";
 import { ALLOWED_REQUEST_TRANSITIONS, type RequestStatus } from "../constants/statuses.js";
 import { CollectionRequest } from "../models/CollectionRequest.model.js";
 import { Notification } from "../models/Notification.model.js";
@@ -31,9 +31,27 @@ export async function transitionStatus(
   request.timeline.push({ status: nextStatus, note, changedBy: actorId, changedAt });
   await request.save();
 
+  // Notify only the people who need to act on or know about this lifecycle step.
+  // In particular, approval is sent to the Customer and the newly assigned Operator;
+  // routine request progress must not create duplicate operational alerts for every Admin.
   const recipients = new Map<string, Types.ObjectId>();
-  recipients.set(String(request.customer), request.customer as Types.ObjectId);
-  if (request.operator) recipients.set(String(request.operator), request.operator as Types.ObjectId);
+  const addRecipient = (id: Types.ObjectId) => recipients.set(String(id), id);
+  switch (nextStatus) {
+    case "APPROVED":
+      addRecipient(request.customer as Types.ObjectId);
+      if (request.operator) addRecipient(request.operator as Types.ObjectId);
+      break;
+    case "REQUESTED":
+    case "REJECTED":
+    case "SCHEDULED":
+    case "COLLECTED":
+    case "AWAITING_PAYMENT":
+    case "PAID":
+    case "COMPLETED":
+    case "CANCELLED":
+      addRecipient(request.customer as Types.ObjectId);
+      break;
+  }
   const meta = notificationMeta[nextStatus];
   const docs = [...recipients.values()].map((recipient) => ({
     recipient, title: meta.title, message: `${meta.message(request.requestNumber)} ${note}`.trim(),
@@ -43,18 +61,6 @@ export async function transitionStatus(
   // A notification outage must never turn a successfully persisted transition
   // into an API failure that encourages clients to repeat the action.
   try {
-    const db = mongoose.connection.db;
-    if (db) {
-      const admins = await db.collection("user").find(
-        { role: "admin", isActive: { $ne: false } },
-        { projection: { _id: 1 } },
-      ).toArray();
-      const additional = admins.filter((admin) => !recipients.has(String(admin._id))).map((admin) => ({
-        recipient: admin._id, title: meta.title, message: `${request.requestNumber}: ${note}`,
-        type: meta.type, collectionRequest: request._id,
-      }));
-      docs.push(...additional);
-    }
     if (docs.length) await Notification.insertMany(docs, { ordered: false });
   } catch (error) {
     console.error("Request status saved, but notification delivery failed:", error);
