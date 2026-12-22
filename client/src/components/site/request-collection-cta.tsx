@@ -10,11 +10,13 @@ import { isUserRole, ROLE_HOME } from "@/lib/role-routing";
 type Props = {
   children: ReactNode;
   className: string;
+  categoryId?: string;
 };
 
 export function RequestCollectionCTA({
   children,
   className,
+  categoryId,
 }: Props) {
   const { data: session, isPending } = authClient.useSession();
 
@@ -43,6 +45,10 @@ export function RequestCollectionCTA({
     } else {
       destination = ROLE_HOME[role];
     }
+  }
+
+  if (categoryId && destination === "/dashboard/request-pickup") {
+    destination = `${destination}?categoryId=${encodeURIComponent(categoryId)}`;
   }
 
   return (

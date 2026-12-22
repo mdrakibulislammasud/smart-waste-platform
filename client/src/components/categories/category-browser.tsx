@@ -352,7 +352,7 @@ export function CategoryBrowser({ compact = false }: { compact?: boolean }) {
                     Continue Browsing
                   </button>
 
-                  <RequestCollectionCTA className="inline-flex items-center justify-center gap-2 rounded-full bg-emerald-700 px-6 py-3.5 text-sm font-bold text-white transition hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2">
+                  <RequestCollectionCTA categoryId={selected._id} className="inline-flex items-center justify-center gap-2 rounded-full bg-emerald-700 px-6 py-3.5 text-sm font-bold text-white transition hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2">
                     Request Pickup <ArrowUpRight size={16} />
                   </RequestCollectionCTA>
                 </div>
