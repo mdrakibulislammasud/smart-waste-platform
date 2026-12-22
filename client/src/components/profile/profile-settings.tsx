@@ -24,6 +24,7 @@ export function ProfileSettings({ role }: Props) {
   const [newPassword, setNewPassword] = useState("");
   const [changingPassword, setChangingPassword] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+  const feedbackRef = useRef<HTMLDivElement>(null);
 
   const loadProfile = useCallback(async () => {
     setError("");
@@ -39,6 +40,10 @@ export function ProfileSettings({ role }: Props) {
   }, []);
 
   useEffect(() => { void loadProfile(); }, [loadProfile]);
+
+  useEffect(() => {
+    if (success || error) feedbackRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [success, error]);
 
   async function saveProfile(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault(); setSaving(true); setError(""); setSuccess("");
@@ -98,8 +103,10 @@ export function ProfileSettings({ role }: Props) {
 
   return <main className="min-h-[calc(100vh-76px)] bg-[radial-gradient(ellipse_at_top,_rgba(16,185,129,0.09),_transparent_42%)] px-4 py-8 sm:px-6 sm:py-12">
     <div className="mx-auto max-w-5xl"><div className="mb-8 flex flex-wrap items-end justify-between gap-4"><div><p className="inline-flex items-center gap-2 rounded-full border border-emerald-100 bg-white px-3 py-1.5 text-[11px] font-extrabold uppercase tracking-[.18em] text-emerald-700 shadow-sm">Profile settings</p><h1 className="mt-3 text-3xl font-extrabold tracking-tight text-slate-950 sm:text-4xl">Profile settings</h1><p className="mt-2 max-w-xl text-sm leading-6 text-slate-500">Keep your personal details up to date and make your EcoCycle account yours.</p></div><div className="rounded-2xl border border-emerald-100 bg-white/80 px-4 py-3 text-right shadow-sm"><p className="text-xs font-semibold uppercase tracking-wider text-slate-400">Account type</p><p className="mt-1 text-sm font-bold capitalize text-emerald-800">{role}</p></div></div>
-    {error && <p role="alert" className="mb-5 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">{error}</p>}
-    {success && <p role="status" className="mb-5 flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800"><CheckCircle2 size={17}/>{success}</p>}
+    {(error || success) && <div ref={feedbackRef} className="mb-5 scroll-mt-24">
+      {error && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">{error}</p>}
+      {success && <p role="status" className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800"><CheckCircle2 size={17}/>{success}</p>}
+    </div>}
     <section className="overflow-hidden rounded-[28px] border border-white bg-white shadow-[0_18px_60px_rgba(15,23,42,.07)] ring-1 ring-slate-200/70">
       <div className="bg-gradient-to-r from-emerald-950 to-emerald-800 px-6 py-8 text-white sm:px-8"><div className="flex flex-wrap items-center gap-5">
         <div className="relative"><div className="relative grid size-24 place-items-center overflow-hidden rounded-full border-4 border-white/25 bg-white/15 text-3xl font-bold">{profile?.image ? <Image src={profile.image} alt="Profile" fill unoptimized sizes="96px" className="object-cover"/> : (profile?.name?.charAt(0).toUpperCase() || <UserRound size={34}/>)}</div><button type="button" onClick={() => fileRef.current?.click()} disabled={uploading} aria-label="Upload profile picture" className="absolute -bottom-1 -right-1 grid size-9 place-items-center rounded-full bg-white text-emerald-800 shadow-lg disabled:opacity-50"><Camera size={17}/></button><input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={e => void uploadAvatar(e.target.files?.[0])}/></div>

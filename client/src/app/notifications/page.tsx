@@ -32,8 +32,14 @@ export default function NotificationsPage() {
 
     const role = isUserRole(roleValue) ? roleValue : "customer";
     if (role === "admin") return `/admin/requests/${requestId}`;
-    if (role === "operator") return `/operator/requests/${requestId}`;
-    return `/dashboard/requests/${requestId}`;
+    if (role === "operator") {
+      // Assignment notifications should land on the schedule action, not just the read-only summary.
+      return item.type === "REQUEST_APPROVED" ? `/operator/requests/${requestId}#pickup-action` : `/operator/requests/${requestId}`;
+    }
+    // Payment-ready notifications take the Customer straight to the payment panel.
+    return item.type === "GENERAL" && /final fee|payment/i.test(item.message)
+      ? `/dashboard/requests/${requestId}#payment-action`
+      : `/dashboard/requests/${requestId}`;
   };
 
   async function openNotification(item: NotificationItem) {
