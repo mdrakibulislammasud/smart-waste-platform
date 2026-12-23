@@ -5,9 +5,9 @@ dotenv.config({ path: ".env.local" });
 
 const mongoUri = process.env.MONGODB_URI;
 const demoAccounts = [
-  { role: "admin", email: (process.env.DEMO_ADMIN_EMAIL ?? "admin@ecocycle.local").trim().toLowerCase(), name: "EcoCycle Demo Admin", phone: process.env.DEMO_ADMIN_PHONE ?? "+8801700000001", password: process.env.DEMO_ADMIN_PASSWORD },
-  { role: "operator", email: (process.env.DEMO_OPERATOR_EMAIL ?? "operator@ecocycle.local").trim().toLowerCase(), name: "EcoCycle Demo Operator", phone: process.env.DEMO_OPERATOR_PHONE ?? "+8801700000002", password: process.env.DEMO_OPERATOR_PASSWORD },
-  { role: "customer", email: (process.env.DEMO_CUSTOMER_EMAIL ?? "customer@ecocycle.local").trim().toLowerCase(), name: "EcoCycle Demo Customer", phone: process.env.DEMO_CUSTOMER_PHONE ?? "+8801700000003", password: process.env.DEMO_CUSTOMER_PASSWORD },
+  { role: "admin", email: (process.env.DEMO_ADMIN_EMAIL ?? "admin@ecocycle.local").trim().toLowerCase(), name: "EcoCollect Demo Admin", phone: process.env.DEMO_ADMIN_PHONE ?? "+8801700000001", password: process.env.DEMO_ADMIN_PASSWORD },
+  { role: "operator", email: (process.env.DEMO_OPERATOR_EMAIL ?? "operator@ecocycle.local").trim().toLowerCase(), name: "EcoCollect Demo Operator", phone: process.env.DEMO_OPERATOR_PHONE ?? "+8801700000002", password: process.env.DEMO_OPERATOR_PASSWORD },
+  { role: "customer", email: (process.env.DEMO_CUSTOMER_EMAIL ?? "customer@ecocycle.local").trim().toLowerCase(), name: "EcoCollect Demo Customer", phone: process.env.DEMO_CUSTOMER_PHONE ?? "+8801700000003", password: process.env.DEMO_CUSTOMER_PASSWORD },
 ] as const;
 
 async function main() {
@@ -87,7 +87,7 @@ async function main() {
 
     const areaResult = await areas.findOneAndUpdate(
       { name: "Dhanmondi", cityOrDistrict: "Dhaka" },
-      { $set: { description: "Demo service area for EcoCycle collection testing.", isActive: true }, $setOnInsert: { createdAt: new Date() } },
+      { $set: { description: "Demo service area for EcoCollect collection testing.", isActive: true }, $setOnInsert: { createdAt: new Date() } },
       { upsert: true, returnDocument: "after" },
     );
     const areaId = areaResult?._id ?? (await areas.findOne({ name: "Dhanmondi", cityOrDistrict: "Dhaka" }))!._id;
