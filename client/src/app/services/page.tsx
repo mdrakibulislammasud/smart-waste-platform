@@ -95,7 +95,7 @@ export default function ServicesPage() {
           </h1>
 
           <p className="mt-5 max-w-2xl text-base leading-7 text-slate-600 sm:mt-6 sm:text-lg sm:leading-8">
-            From booking a pickup to tracking processing, EcoCycle brings
+            From booking a pickup to tracking processing, EcoCollect brings
             the essential steps of responsible waste collection into one
             clear experience.
           </p>

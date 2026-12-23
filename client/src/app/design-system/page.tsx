@@ -88,6 +88,7 @@ export default function DesignSystemPage() {
     "SCHEDULED",
     "COLLECTED",
     "AWAITING_PAYMENT",
+    "NO_PAYMENT_DUE",
     "PAID",
     "COMPLETED",
     "CANCELLED",
@@ -101,7 +102,7 @@ export default function DesignSystemPage() {
       <Container className="space-y-12">
         <SectionHeading
           eyebrow="Internal QA · Phase 0"
-          title="EcoCycle design"
+          title="EcoCollect design"
           highlight="system"
           subtitle="Tokens, primitives and interaction patterns for the product."
         />

@@ -50,7 +50,7 @@ export default function SignInPage() {
   async function handleGoogleSignIn() {
     setError("");
     try {
-      await authClient.signIn.social({ provider: "google", callbackURL: "/" });
+      await authClient.signIn.social({ provider: "google", callbackURL: "/auth/redirect" });
     } catch {
       setError("Google sign-in is unavailable right now. Please try again.");
     }
@@ -69,7 +69,7 @@ export default function SignInPage() {
             <span className="grid h-11 w-11 place-items-center rounded-2xl bg-emerald-300 text-[#073f32]">
               <svg aria-hidden="true" viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2"><path d="M20 4c-8 0-14 3-14 10a6 6 0 006 6c7 0 8-8 8-16z"/><path d="M5 20c2-5 5-8 10-11"/></svg>
             </span>
-            <span className="text-xl font-bold tracking-tight">ecoCycle<span className="text-emerald-300">.</span></span>
+            <span className="text-xl font-bold tracking-tight">EcoCollect<span className="text-emerald-300">.</span></span>
           </div>
           <div className="relative max-w-md">
             <p className="mb-4 text-xs font-bold uppercase tracking-[0.24em] text-emerald-300">A cleaner tomorrow starts today</p>
@@ -77,12 +77,12 @@ export default function SignInPage() {
             <p className="mt-5 max-w-sm text-sm leading-7 text-emerald-50/75">Manage collections, track recycling progress and help build a cleaner community with one simple platform.</p>
             <div className="mt-9 flex items-center gap-3 text-sm text-emerald-50/85"><span className="h-2 w-2 rounded-full bg-lime-300" /> Smart collection. Responsible recycling.</div>
           </div>
-          <p className="relative text-xs text-emerald-100/50">© {new Date().getFullYear()} ecoCycle. Smart waste, better future.</p>
+          <p className="relative text-xs text-emerald-100/50">© {new Date().getFullYear()} EcoCollect. Smart waste, better future.</p>
         </section>
 
         <section className="flex items-center justify-center px-6 py-12 sm:px-10 lg:px-12">
           <div className="w-full max-w-md">
-            <Link href="/" className="mb-10 inline-flex items-center gap-2 text-sm font-semibold text-emerald-800 lg:hidden"><span className="grid h-9 w-9 place-items-center rounded-xl bg-emerald-100">♻</span> ecoCycle.</Link>
+            <Link href="/" className="mb-10 inline-flex items-center gap-2 text-sm font-semibold text-emerald-800 lg:hidden"><span className="grid h-9 w-9 place-items-center rounded-xl bg-emerald-100">♻</span> EcoCollect.</Link>
             <div className="mb-8">
               <p className="mb-2 text-xs font-bold uppercase tracking-[0.2em] text-emerald-700">Welcome back</p>
               <h1 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">Sign in to your account</h1>
@@ -111,7 +111,7 @@ export default function SignInPage() {
               <svg aria-hidden="true" viewBox="0 0 48 48" className="h-5 w-5"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.25 5.48-4.72 7.18l7.62 5.91c4.45-4.11 7.14-10.16 7.14-17.56z"/><path fill="#FBBC05" d="M10.53 28.59A14.4 14.4 0 019.75 24c0-1.6.28-3.14.78-4.59l-7.98-6.19A23.9 23.9 0 000 24c0 3.87.93 7.55 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.9-5.79l-7.62-5.91c-2.12 1.42-4.83 2.26-8.28 2.26-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
               Continue with Google
             </button>
-            <p className="mt-8 text-center text-sm text-slate-500">New to ecoCycle? <Link className="font-bold text-emerald-700 underline-offset-4 hover:underline" href="/sign-up">Create a customer account</Link></p>
+            <p className="mt-8 text-center text-sm text-slate-500">New to EcoCollect? <Link className="font-bold text-emerald-700 underline-offset-4 hover:underline" href="/sign-up">Create a customer account</Link></p>
           </div>
         </section>
       </div>

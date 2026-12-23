@@ -24,7 +24,7 @@ const services = [
     number: "01",
     type: "PICKUP SERVICE",
     image: "/images/service-doorstep.webp",
-    imageAlt: "EcoCycle worker collecting recyclable waste at a home",
+    imageAlt: "EcoCollect worker collecting recyclable waste at a home",
     title: "Doorstep collection",
     text: "Book a pickup from your home or business. Our collection team comes to you, so responsible disposal feels effortless.",
   },
@@ -305,7 +305,7 @@ export default function HomePage() {
 
                     <div className="mt-6 flex items-center justify-between border-t border-slate-100 pt-4">
                       <span className="text-xs font-bold text-emerald-800">
-                        EcoCycle service
+                        EcoCollect service
                       </span>
 
                       <span className="grid size-9 place-items-center rounded-full bg-emerald-50 text-emerald-800 transition group-hover:translate-x-1 group-hover:bg-emerald-800 group-hover:text-white">
@@ -406,7 +406,7 @@ export default function HomePage() {
         <div className="container-page grid items-center gap-12 lg:grid-cols-2">
           <div>
             <p className="text-xs font-bold uppercase tracking-[.22em] text-emerald-300">
-              Why EcoCycle
+              Why EcoCollect
             </p>
 
             <h2 className="mt-4 text-3xl font-black tracking-tight sm:text-5xl">
