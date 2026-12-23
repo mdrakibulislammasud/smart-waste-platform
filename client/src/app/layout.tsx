@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { Navbar } from "@/components/site/navbar";
 import { Footer } from "@/components/site/footer";
 import { ScrollToTop } from "@/components/site/scroll-to-top";
-// @ts-ignore -- Next.js handles global CSS imports at runtime.
 import "./globals.css";
 
 export const metadata: Metadata = {
