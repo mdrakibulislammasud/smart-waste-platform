@@ -12,6 +12,7 @@ import { deleteCategoryImage, uploadCategoryImage } from "../config/cloudinary.j
 import mongoose from "mongoose";
 import { Notification } from "../models/Notification.model.js";
 import { transitionStatus } from "../services/request-status.service.js";
+import { PAYMENT_STATUSES, REQUEST_STATUSES } from "../constants/statuses.js";
 
 export const adminRouter = Router();
 adminRouter.use(authenticateBearerToken, requireRole("admin"));
@@ -78,8 +79,8 @@ const assignmentInput = z.object({ operatorId: z.string().refine((value) => Type
 adminRouter.get("/requests", asyncRoute(async (req, res) => {
   const q = z.object({
     search: z.string().trim().max(100).default(""),
-    status: z.enum(["all", "REQUESTED", "APPROVED", "REJECTED", "SCHEDULED", "COLLECTED", "AWAITING_PAYMENT", "PAID", "COMPLETED", "CANCELLED"]).default("all"),
-    paymentStatus: z.enum(["all", "UNPAID", "PENDING", "PAID", "FAILED"]).default("all"),
+    status: z.union([z.literal("all"), z.enum(REQUEST_STATUSES)]).default("all"),
+    paymentStatus: z.union([z.literal("all"), z.enum(PAYMENT_STATUSES)]).default("all"),
     page: z.coerce.number().int().min(1).default(1),
     limit: z.coerce.number().int().min(1).max(50).default(10),
     sort: z.enum(["newest", "oldest", "amount-high", "amount-low"]).default("newest"),
@@ -152,14 +153,20 @@ adminRouter.patch("/requests/:id/reassign", asyncRoute(async (req, res) => {
   if (!operator) throw Object.assign(new Error("Choose an active operator account."), { status: 400 });
   const item = await CollectionRequest.findById(id); if (!item) throw Object.assign(new Error("Request not found."), { status: 404 });
   if (!["APPROVED", "SCHEDULED"].includes(item.status)) throw Object.assign(new Error("Only approved or scheduled requests can be reassigned."), { status: 409 });
-  const previous = item.operator ? String(item.operator) : ""; item.operator = new Types.ObjectId(operatorId); await item.save();
-  const recipients = [item.customer, new Types.ObjectId(operatorId), ...(previous && previous !== operatorId ? [new Types.ObjectId(previous)] : [])];
+  const previous = item.operator ? String(item.operator) : "";
+  const updated = await CollectionRequest.findOneAndUpdate(
+    { _id: item._id, status: item.status, operator: item.operator ?? null },
+    { $set: { operator: new Types.ObjectId(operatorId) } },
+    { new: true, runValidators: true },
+  );
+  if (!updated) throw Object.assign(new Error("This request changed while you were reassigning it. Refresh and try again."), { status: 409 });
+  const recipients = [updated.customer, new Types.ObjectId(operatorId), ...(previous && previous !== operatorId ? [new Types.ObjectId(previous)] : [])];
   try {
     await Notification.insertMany([...new Map(recipients.map((r) => [String(r), r])).values()].map((recipient) => ({ recipient, title: "Operator assignment updated", message: `${item.requestNumber} operator assignment has been updated.`, type: "OPERATOR_ASSIGNED", collectionRequest: item._id })), { ordered: false });
   } catch (error) {
     console.error("Operator assignment saved, but notification delivery failed:", error);
   }
-  res.json({ item, message: "Operator assignment updated." });
+  res.json({ item: updated, message: "Operator assignment updated." });
 }));
 
 // Categories

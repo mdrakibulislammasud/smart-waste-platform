@@ -4,7 +4,7 @@ import { fileTypeFromBuffer } from "file-type";
 import mongoose, { Types } from "mongoose";
 import { z } from "zod";
 import { authenticateBearerToken, requireRole } from "../middleware/auth.middleware.js";
-import { uploadProfileImage } from "../config/cloudinary.js";
+import { deleteCloudinaryImage, uploadProfileImage } from "../config/cloudinary.js";
 
 export const profileRouter = Router();
 profileRouter.use(authenticateBearerToken, requireRole("admin", "customer", "operator"));
@@ -61,6 +61,9 @@ profileRouter.post("/me/avatar", (req, res, next) => {
     { $set: { image: uploaded.url, updatedAt: new Date() } },
     { returnDocument: "after", projection: { name: 1, email: 1, image: 1, phone: 1, address: 1, role: 1 } },
   );
-  if (!result) throw httpError("Profile not found.", 404);
+  if (!result) {
+    await deleteCloudinaryImage(uploaded.publicId).catch((error: unknown) => console.error("Orphan profile image cleanup failed:", error));
+    throw httpError("Profile not found.", 404);
+  }
   res.status(201).json({ profile: { id: String(result._id), name: result.name ?? "", email: result.email ?? "", image: result.image ?? "", phone: result.phone ?? "", address: result.address ?? "", role: result.role }, message: "Profile picture updated." });
 }));

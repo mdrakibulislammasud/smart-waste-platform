@@ -7,6 +7,23 @@ cloudinary.config({
   secure: true,
 });
 
+/** Accept only images uploaded to this application's Cloudinary account. */
+export function isTrustedCloudinaryImageUrl(value: string): boolean {
+  try {
+    const url = new URL(value);
+    const cloudName = process.env.CLOUDINARY_CLOUD_NAME?.trim();
+    if (!cloudName || url.protocol !== "https:" || url.hostname !== "res.cloudinary.com") return false;
+    if (url.username || url.password || url.port) return false;
+    const segments = url.pathname.split("/").filter(Boolean);
+    return segments.length >= 4
+      && segments[0] === cloudName
+      && segments[1] === "image"
+      && segments[2] === "upload"
+      && !url.hash;
+  } catch {
+    return false;
+  }
+}
 
 function assertCloudinaryConfigured(): void {
   const missing: string[] = [];
@@ -35,8 +52,12 @@ export function uploadCategoryImage(buffer: Buffer): Promise<{ url: string; publ
   });
 }
 
-export async function deleteCategoryImage(publicId: string): Promise<void> {
+export async function deleteCloudinaryImage(publicId: string): Promise<void> {
   if (publicId) await cloudinary.uploader.destroy(publicId, { resource_type: "image" });
+}
+
+export async function deleteCategoryImage(publicId: string): Promise<void> {
+  await deleteCloudinaryImage(publicId);
 }
 
 export function uploadWasteImage(buffer: Buffer): Promise<{ url: string; publicId: string }> {

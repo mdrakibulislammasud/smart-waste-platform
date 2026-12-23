@@ -77,13 +77,21 @@ async function markPaymentPaid(payment: InstanceType<typeof Payment>, verified: 
   const verifiedCurrency = stringValue(verified.currency_type || verified.currency).toUpperCase();
   if (verified.status !== "VALID" && verified.status !== "VALIDATED") throw httpError("SSLCommerz has not validated this transaction.", 409);
   if (verified.tran_id !== payment.transactionId) throw httpError("SSLCommerz transaction ID does not match this payment.", 409);
+  const { storeId } = credentials();
+  if (!verified.store_id || verified.store_id.trim() !== storeId) {
+    throw httpError("SSLCommerz merchant identity does not match this store.", 409);
+  }
   if (expectedAmount == null || !sameAmount(verified.amount, expectedAmount) || !sameAmount(payment.amount, expectedAmount) || verifiedCurrency !== "BDT" || payment.currency !== "BDT" || request.fees.currency.toUpperCase() !== "BDT") {
     throw httpError("SSLCommerz payment amount or currency does not match the collection request.", 409);
   }
   if (verified.risk_level === "1") {
-    payment.gatewayResponse = { ...((payment.gatewayResponse as Record<string, unknown>) ?? {}), validation: verified, reviewRequired: true, reason: "SSLCommerz marked this transaction as high risk." };
-    await payment.save();
-    return payment;
+    // A delayed high-risk callback must not save a stale PENDING document over
+    // a payment that another callback has already confirmed as PAID.
+    await Payment.updateOne(
+      { _id: payment._id, status: "PENDING" },
+      { $set: { gatewayResponse: { ...((payment.gatewayResponse as Record<string, unknown>) ?? {}), validation: verified, reviewRequired: true, reason: "SSLCommerz marked this transaction as high risk." } } },
+    );
+    return (await Payment.findById(payment._id)) ?? payment;
   }
   // SSLCommerz may retry callbacks after the request has already advanced to
   // COMPLETED. A verified, already-recorded payment must remain idempotent.
@@ -91,10 +99,11 @@ async function markPaymentPaid(payment: InstanceType<typeof Payment>, verified: 
   if (request.status === "PAID" || request.paymentStatus === "PAID") {
     const winner = await Payment.findOne({ collectionRequest: request._id, status: "PAID" });
     if (winner && String(winner._id) !== String(payment._id)) {
-      payment.status = "FAILED";
-      payment.gatewayResponse = { ...((payment.gatewayResponse as Record<string, unknown>) ?? {}), reason: "A different payment attempt already settled this request." };
-      await payment.save();
-      return payment;
+      await Payment.updateOne(
+        { _id: payment._id, status: { $ne: "PAID" } },
+        { $set: { status: "FAILED", gatewayResponse: { ...((payment.gatewayResponse as Record<string, unknown>) ?? {}), reason: "A different payment attempt already settled this request." } } },
+      );
+      return (await Payment.findById(payment._id)) ?? payment;
     }
   } else if (request.status !== "AWAITING_PAYMENT") {
     throw httpError("This collection request is not awaiting payment.", 409);
@@ -128,12 +137,28 @@ async function recordNonSuccess(tranId: string) {
     return payment;
   }
   if (["FAILED", "CANCELLED", "EXPIRED", "UNATTEMPTED"].includes(gatewayStatus)) {
-    payment.status = gatewayStatus === "FAILED" ? "FAILED" : "CANCELLED";
-    payment.gatewayResponse = { ...(typeof payment.gatewayResponse === "object" && payment.gatewayResponse ? payment.gatewayResponse as Record<string, unknown> : {}), gatewayStatus: result.status, bankTransactionId: result.bank_tran_id };
-    await payment.save();
-    await CollectionRequest.updateOne({ _id: payment.collectionRequest, customer: payment.customer, status: "AWAITING_PAYMENT", paymentStatus: "PENDING" }, { $set: { paymentStatus: "FAILED" } });
+    // Compare-and-set prevents a delayed fail/cancel callback from overwriting
+    // a successful payment callback that has already changed PENDING to PAID.
+    const nextStatus = gatewayStatus === "FAILED" ? "FAILED" : "CANCELLED";
+    const update = await Payment.updateOne(
+      { _id: payment._id, status: "PENDING" },
+      { $set: {
+        status: nextStatus,
+        gatewayResponse: {
+          ...(typeof payment.gatewayResponse === "object" && payment.gatewayResponse ? payment.gatewayResponse as Record<string, unknown> : {}),
+          gatewayStatus: result.status,
+          bankTransactionId: result.bank_tran_id,
+        },
+      } },
+    );
+    if (update.modifiedCount === 1) {
+      await CollectionRequest.updateOne(
+        { _id: payment.collectionRequest, customer: payment.customer, status: "AWAITING_PAYMENT", paymentStatus: "PENDING" },
+        { $set: { paymentStatus: "FAILED" } },
+      );
+    }
   }
-  return payment;
+  return (await Payment.findById(payment._id)) ?? payment;
 }
 
 async function processSuccessCallback(req: Request, res: Response) {

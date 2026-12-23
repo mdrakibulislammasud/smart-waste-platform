@@ -7,8 +7,9 @@ import { CollectionRequest } from "../models/CollectionRequest.model.js";
 import { RecyclingCenter } from "../models/RecyclingCenter.model.js";
 import { Notification } from "../models/Notification.model.js";
 import { authenticateBearerToken, requireRole } from "../middleware/auth.middleware.js";
-import { uploadWasteImage } from "../config/cloudinary.js";
+import { isTrustedCloudinaryImageUrl, uploadWasteImage } from "../config/cloudinary.js";
 import { transitionStatus } from "../services/request-status.service.js";
+import { REQUEST_STATUSES } from "../constants/statuses.js";
 
 export const operatorRouter = Router();
 operatorRouter.use(authenticateBearerToken, requireRole("operator"));
@@ -21,7 +22,7 @@ const httpError = (message: string, status: number) => Object.assign(new Error(m
 operatorRouter.get("/requests", asyncRoute(async (req, res) => {
   const query = z.object({
     search: z.string().trim().max(100).default(""),
-    status: z.enum(["all", "REQUESTED", "APPROVED", "REJECTED", "SCHEDULED", "COLLECTED", "AWAITING_PAYMENT", "PAID", "COMPLETED", "CANCELLED"]).default("all"),
+    status: z.union([z.literal("all"), z.enum(REQUEST_STATUSES)]).default("all"),
     sort: z.enum(["newest", "oldest"]).default("newest"),
     page: z.coerce.number().int().min(1).default(1),
     limit: z.coerce.number().int().min(1).max(50).default(10),
@@ -84,7 +85,7 @@ operatorRouter.post("/requests/:id/collect", asyncRoute(async (req, res) => {
   const body = z.object({
     weights: z.array(z.object({ itemId: z.string().refine((v) => Types.ObjectId.isValid(v)), actualWeight: z.number().min(0).max(100_000) })).min(1),
     collectionNotes: z.string().trim().max(2000).optional().default(""),
-    proofImage: z.union([z.literal(""), z.string().url().max(2000)]).optional().default(""),
+    proofImage: z.union([z.literal(""), z.string().url().max(2000).refine(isTrustedCloudinaryImageUrl, "Collection proof images must be uploaded through EcoCollect.")]).optional().default(""),
   }).parse(req.body);
   const item = await CollectionRequest.findOne({ _id: id, operator: objectId(req.user!.id) });
   if (!item) throw httpError("Assigned request not found.", 404);
@@ -121,8 +122,8 @@ operatorRouter.post("/requests/:id/collect", asyncRoute(async (req, res) => {
     item.timeline.push({ status: "AWAITING_PAYMENT", note, changedBy: objectId(req.user!.id), changedAt: new Date() });
     await item.save();
     if (finalCollectionFee === 0) {
-      item.paymentStatus = "PAID"; // No payment is due; this is not a gateway payment.
-      await transitionStatus(item, "PAID", objectId(req.user!.id), "No payment was due because the verified final collection fee is BDT 0.00.");
+      item.paymentStatus = "NOT_REQUIRED";
+      await transitionStatus(item, "NO_PAYMENT_DUE", objectId(req.user!.id), "No payment was due because the final collection fee is BDT 0.00.");
     } else {
       try {
         await Notification.create({ recipient: item.customer, title: "Collection fee corrected", message: `${item.requestNumber}: ${note}`, type: "GENERAL", collectionRequest: item._id });
@@ -137,8 +138,8 @@ operatorRouter.post("/requests/:id/collect", asyncRoute(async (req, res) => {
   await transitionStatus(item, "COLLECTED", objectId(req.user!.id), "Operator recorded actual collected weights.");
   await transitionStatus(item, "AWAITING_PAYMENT", objectId(req.user!.id), `Final collection fee calculated as BDT ${finalCollectionFee.toFixed(2)} using actual weights and saved unit prices.`);
   if (finalCollectionFee === 0) {
-    item.paymentStatus = "PAID"; // Zero-value collection: no gateway transaction is created.
-    await transitionStatus(item, "PAID", objectId(req.user!.id), "No payment was due because the verified final collection fee is BDT 0.00.");
+    item.paymentStatus = "NOT_REQUIRED";
+    await transitionStatus(item, "NO_PAYMENT_DUE", objectId(req.user!.id), "No payment was due because the final collection fee is BDT 0.00.");
   }
   res.json({ item, message: finalCollectionFee === 0 ? "Collection recorded. No payment is due." : "Collection recorded. Final fee is ready for payment." });
 }));
@@ -149,7 +150,7 @@ operatorRouter.post("/requests/:id/collect", asyncRoute(async (req, res) => {
 operatorRouter.get("/recycling", asyncRoute(async (req, res) => {
   const operatorId = objectId(req.user!.id);
   const [items, centers] = await Promise.all([
-    CollectionRequest.find({ operator: operatorId, paymentStatus: "PAID", status: "PAID" })
+    CollectionRequest.find({ operator: operatorId, $or: [{ paymentStatus: "PAID", status: "PAID" }, { paymentStatus: "NOT_REQUIRED", status: "NO_PAYMENT_DUE" }] })
       .populate("area", "name cityOrDistrict")
       .populate("items.recyclingCenter", "name address")
       .sort({ updatedAt: 1 }).lean(),
@@ -168,7 +169,7 @@ operatorRouter.patch("/requests/:id/recycling/:itemId", asyncRoute(async (req, r
     processingNotes: z.string().trim().max(1000).optional().default(""),
     processingStatus: z.enum(["PENDING", "PROCESSED"]).optional().default("PENDING"),
   }).parse(req.body);
-  const request = await CollectionRequest.findOne({ _id: id, operator: objectId(req.user!.id), status: "PAID", paymentStatus: "PAID" });
+  const request = await CollectionRequest.findOne({ _id: id, operator: objectId(req.user!.id), $or: [{ status: "PAID", paymentStatus: "PAID" }, { status: "NO_PAYMENT_DUE", paymentStatus: "NOT_REQUIRED" }] });
   if (!request) throw httpError("Paid assigned request not found.", 404);
   const waste = request.items.id(itemId);
   if (!waste) throw httpError("Waste category does not belong to this request.", 404);
@@ -186,19 +187,37 @@ operatorRouter.patch("/requests/:id/recycling/:itemId", asyncRoute(async (req, r
     }
     centerId = center._id;
   }
-  waste.recyclableWeight = body.recyclableWeight;
-  waste.nonRecyclableWeight = body.nonRecyclableWeight;
-  waste.recyclingCenter = centerId;
-  waste.processingNotes = body.processingNotes;
-  waste.processingStatus = body.processingStatus;
-  await request.save();
+  // Update only the requested item in one database operation. This avoids
+  // saving a stale whole-request document over another concurrent operator action.
+  const updateResult = await CollectionRequest.updateOne(
+    {
+      _id: request._id,
+      operator: objectId(req.user!.id),
+      $or: [{ status: "PAID", paymentStatus: "PAID" }, { status: "NO_PAYMENT_DUE", paymentStatus: "NOT_REQUIRED" }],
+      "items._id": itemId,
+      [`items.${request.items.indexOf(waste)}.actualWeight`]: { $ne: null },
+    },
+    {
+      $set: {
+        "items.$.recyclableWeight": body.recyclableWeight,
+        "items.$.nonRecyclableWeight": body.nonRecyclableWeight,
+        "items.$.recyclingCenter": centerId,
+        "items.$.processingNotes": body.processingNotes,
+        "items.$.processingStatus": body.processingStatus,
+      },
+    },
+    { runValidators: true },
+  );
+  if (updateResult.matchedCount !== 1) {
+    throw httpError("This recycling record changed or the request is no longer available. Refresh and try again.", 409);
+  }
   const updated = await CollectionRequest.findById(request._id).populate("items.recyclingCenter", "name address").lean();
   res.json({ item: updated, message: "Recycling information saved." });
 }));
 
 operatorRouter.post("/requests/:id/complete", asyncRoute(async (req, res) => {
   const id = idSchema.parse(req.params.id);
-  const request = await CollectionRequest.findOne({ _id: id, operator: objectId(req.user!.id), status: "PAID", paymentStatus: "PAID" });
+  const request = await CollectionRequest.findOne({ _id: id, operator: objectId(req.user!.id), $or: [{ status: "PAID", paymentStatus: "PAID" }, { status: "NO_PAYMENT_DUE", paymentStatus: "NOT_REQUIRED" }] });
   if (!request) throw httpError("Paid assigned request not found.", 404);
   const pending = request.items.filter((waste) => waste.processingStatus !== "PROCESSED");
   if (pending.length) throw httpError(`Process every waste category before completion. ${pending.length} category/categories remain.`, 409);
@@ -207,7 +226,30 @@ operatorRouter.post("/requests/:id/complete", asyncRoute(async (req, res) => {
       throw httpError(`Recycling weights are incomplete or invalid for ${waste.categorySnapshotName}.`, 409);
     }
   }
-  await transitionStatus(request, "COMPLETED", objectId(req.user!.id), "All waste categories have been processed and recycling records saved.");
+  await transitionStatus(
+    request,
+    "COMPLETED",
+    objectId(req.user!.id),
+    "All waste categories have been processed and recycling records saved.",
+    {
+      paymentStatus: request.paymentStatus,
+      $expr: {
+        $allElementsTrue: {
+          $map: {
+            input: "$items",
+            as: "waste",
+            in: {
+              $and: [
+                { $eq: ["$$waste.processingStatus", "PROCESSED"] },
+                { $ne: ["$$waste.actualWeight", null] },
+                { $lte: [{ $abs: { $subtract: [{ $add: ["$$waste.recyclableWeight", "$$waste.nonRecyclableWeight"] }, "$$waste.actualWeight"] } }, 0.01] },
+              ],
+            },
+          },
+        },
+      },
+    },
+  );
   res.json({ item: request, message: "Request marked as completed." });
 }));
 
@@ -215,8 +257,12 @@ operatorRouter.post("/requests/:id/proof-image", (req, res, next) => {
   upload.single("image")(req, res, (error: unknown) => error ? res.status(400).json({ message: error instanceof Error ? error.message : "Invalid image upload." }) : next());
 }, asyncRoute(async (req, res) => {
   const id = idSchema.parse(req.params.id);
-  const owned = await CollectionRequest.exists({ _id: id, operator: objectId(req.user!.id) });
-  if (!owned) throw httpError("Assigned request not found.", 404);
+  const owned = await CollectionRequest.exists({
+    _id: id,
+    operator: objectId(req.user!.id),
+    status: "SCHEDULED",
+  });
+  if (!owned) throw httpError("Only your scheduled collection requests can receive a proof image.", 404);
   if (!req.file) throw httpError("Choose a proof image.", 400);
   const detected = await fileTypeFromBuffer(req.file.buffer);
   if (!detected || !["image/jpeg", "image/png", "image/webp"].includes(detected.mime)) throw httpError("Only JPG, PNG, or WebP images are accepted.", 400);

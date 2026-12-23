@@ -10,7 +10,7 @@ import { CollectionRequest, type CollectionRequestDocument } from "../models/Col
 import { Notification } from "../models/Notification.model.js";
 import { REQUEST_STATUSES } from "../constants/statuses.js";
 import { authenticateBearerToken, requireRole } from "../middleware/auth.middleware.js";
-import { uploadWasteImage } from "../config/cloudinary.js";
+import { isTrustedCloudinaryImageUrl, uploadWasteImage } from "../config/cloudinary.js";
 import { transitionStatus } from "../services/request-status.service.js";
 
 export const requestRouter = Router();
@@ -25,7 +25,7 @@ const requestInput = z.object({
     categoryId: z.string().refine((value) => Types.ObjectId.isValid(value), "Invalid category."),
     estimatedWeight: z.number().positive().max(100_000),
     description: z.string().trim().max(500).optional().default(""),
-    wasteImage: z.union([z.literal(""), z.string().url().max(2000)]).optional().default(""),
+    wasteImage: z.union([z.literal(""), z.string().url().max(2000).refine(isTrustedCloudinaryImageUrl, "Waste images must be uploaded through EcoCollect.")]).optional().default(""),
   })).min(1).max(30),
   areaId: z.string().refine((value) => Types.ObjectId.isValid(value), "Select a valid service area."),
   pickupDistrict: z.string().trim().min(2).max(120),
