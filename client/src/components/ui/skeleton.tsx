@@ -17,3 +17,23 @@ export function TableSkeleton() {
 export function FormSkeleton() {
   return <div className="rounded-2xl border bg-white p-5" aria-label="Loading form" aria-busy="true">{Array.from({length:4},(_,i)=><div key={i} className="mb-5"><Skeleton className="mb-2 h-4 w-28"/><Skeleton className="h-11 w-full rounded-xl"/></div>)}<Skeleton className="h-11 w-36 rounded-xl"/></div>;
 }
+
+/** Dashboard body placeholder used when the page hero is already visible. */
+export function DashboardDataSkeleton() {
+  return <div className="mt-7 space-y-8" aria-label="Loading dashboard data" aria-busy="true">
+    <section>
+      <Skeleton className="h-5 w-44" />
+      <Skeleton className="mt-2 h-3 w-72 max-w-full" />
+      <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
+        {Array.from({ length: 6 }, (_, i) => <div key={i} className="rounded-2xl border border-slate-200 bg-white p-5"><Skeleton className="h-3 w-28"/><Skeleton className="mt-5 h-8 w-24"/><Skeleton className="mt-3 h-3 w-32"/></div>)}
+      </div>
+    </section>
+    <section>
+      <Skeleton className="h-5 w-48" />
+      <Skeleton className="mt-2 h-3 w-64 max-w-full" />
+      <div className="mt-4 grid gap-4 lg:grid-cols-2">
+        {Array.from({ length: 2 }, (_, i) => <div key={i} className="rounded-2xl border border-slate-200 bg-white p-5"><Skeleton className="h-4 w-40"/><Skeleton className="mt-5 h-56 w-full rounded-xl"/></div>)}
+      </div>
+    </section>
+  </div>;
+}

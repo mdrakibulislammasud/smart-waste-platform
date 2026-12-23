@@ -16,7 +16,7 @@ export function HomepageFinalCTA() {
   let actionIcon = <ArrowUpRight size={17} />;
 
   if (isPending) {
-    heading = "Welcome to EcoCycle.";
+    heading = "Welcome to EcoCollect.";
     description = "Checking your account so we can take you to the right place.";
     actionLabel = "Checking account…";
     destination = "";
@@ -35,7 +35,7 @@ export function HomepageFinalCTA() {
       destination = "/dashboard/request-pickup";
       actionIcon = <ClipboardList size={17} />;
     } else {
-      heading = "Welcome back to EcoCycle.";
+      heading = "Welcome back to EcoCollect.";
       description = "Continue to your workspace to manage collection operations and platform activity.";
       actionLabel = "Open dashboard";
       destination = ROLE_HOME[role];
@@ -51,7 +51,7 @@ export function HomepageFinalCTA() {
           <div className="absolute -bottom-32 -right-10 size-80 rounded-full border-[55px] border-white/5" />
           <div className="relative mx-auto max-w-2xl">
             <p className="text-xs font-bold uppercase tracking-[.22em] text-emerald-200">
-              {session ? "Your EcoCycle workspace" : "Ready to make a difference?"}
+              {session ? "Your EcoCollect workspace" : "Ready to make a difference?"}
             </p>
             <h2 className="mt-4 text-3xl font-black tracking-tight sm:text-5xl">{heading}</h2>
             <p className="mt-5 leading-7 text-emerald-100/80">{description}</p>

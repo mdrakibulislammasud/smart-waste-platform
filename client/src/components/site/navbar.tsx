@@ -1,4 +1,4 @@
-﻿
+
 "use client";
 
 import Link from "next/link";
@@ -143,17 +143,14 @@ export function Navbar() {
         <Link
           href="/"
           className="flex shrink-0 items-center gap-2.5"
-          aria-label="EcoCycle home"
+          aria-label="EcoCollect home"
         >
           <span className="grid size-10 place-items-center rounded-xl bg-emerald-700 text-white">
             <Leaf size={21} />
           </span>
 
           <span className="text-xl font-extrabold tracking-tight text-slate-900">
-            eco<span className="text-emerald-700">cycle</span>
-            <span className="ml-1 align-top text-[9px] font-bold uppercase tracking-widest text-emerald-700">
-              BD
-            </span>
+            Eco<span className="text-emerald-700">Collect</span>
           </span>
         </Link>
 

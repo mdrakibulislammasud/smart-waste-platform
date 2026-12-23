@@ -1,6 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 import Link from "next/link";
-import { ArrowUpRight, Leaf } from "lucide-react";
+import { ArrowUpRight, Leaf, RefreshCw } from "lucide-react";
 import type { ReactNode } from "react";
 
 export function DashboardHero({ eyebrow, title, description, actions, aside }: { eyebrow: string; title: string; description: string; actions?: ReactNode; aside?: ReactNode }) {
@@ -30,3 +30,12 @@ export function DashboardActionCard({ href, title, description, icon: Icon, labe
 }
 
 export const dashboardButton = "inline-flex items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 py-2.5 text-xs font-semibold text-white backdrop-blur transition hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70";
+
+
+export function DashboardLoadError({ title = "Dashboard data is unavailable", description = "We could not retrieve the latest dashboard information. Check your connection and try again.", onRetry }: { title?: string; description?: string; onRetry: () => void }) {
+  return <section role="alert" className="mt-7 rounded-2xl border border-amber-200 bg-amber-50 px-5 py-6 text-center sm:px-8">
+    <h2 className="text-base font-semibold text-amber-950">{title}</h2>
+    <p className="mx-auto mt-2 max-w-xl text-sm leading-6 text-amber-800">{description}</p>
+    <button type="button" onClick={onRetry} className="mt-4 inline-flex items-center justify-center gap-2 rounded-xl bg-amber-900 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-amber-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-700 focus-visible:ring-offset-2"><RefreshCw size={14}/> Try again</button>
+  </section>;
+}

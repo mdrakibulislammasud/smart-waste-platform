@@ -1,4 +1,3 @@
-
 "use client";
 
 import Link from "next/link";
@@ -22,13 +21,7 @@ type Category = {
   name: string;
 };
 
-type SocialLink = {
-  label: string;
-  href: string;
-  icon: typeof Facebook;
-};
-
-const socialLinks: SocialLink[] = [
+const socialLinks = [
   {
     label: "Facebook",
     href: "https://www.facebook.com/",
@@ -41,7 +34,7 @@ const socialLinks: SocialLink[] = [
   },
   {
     label: "LinkedIn",
-    href: "https://www.linkedin.com/in/md-masud-r/",
+    href: "https://www.linkedin.com/",
     icon: Linkedin,
   },
   {
@@ -54,8 +47,8 @@ const socialLinks: SocialLink[] = [
 const linkClass =
   "w-fit transition-colors duration-200 hover:text-white";
 
-const supportEmail = "mdrakibulislammasud2@gmail.com";
-const supportPhone = "+8801810430961";
+const SUPPORT_EMAIL = "mdrakibulislammasud2@gmail.com";
+const SUPPORT_PHONE = "+8801810430961";
 
 export function Footer() {
   const { data: session } = authClient.useSession();
@@ -64,21 +57,41 @@ export function Footer() {
   useEffect(() => {
     const controller = new AbortController();
 
-    fetch("/api/categories", {
-      signal: controller.signal,
-      cache: "no-store",
-    })
-      .then(async (response) => {
-        if (!response.ok) return [];
+    async function loadCategories() {
+      try {
+        const response = await fetch("/api/categories", {
+          signal: controller.signal,
+          cache: "no-store",
+        });
 
-        const payload = await response.json().catch(() => null);
+        if (!response.ok) {
+          setCategories([]);
+          return;
+        }
 
-        return Array.isArray(payload?.items)
-          ? (payload.items as Category[])
+        const payload = await response.json();
+
+        const validCategories: Category[] = Array.isArray(payload?.items)
+          ? payload.items.filter(
+              (item: unknown): item is Category =>
+                typeof item === "object" &&
+                item !== null &&
+                "_id" in item &&
+                "name" in item &&
+                typeof item._id === "string" &&
+                typeof item.name === "string",
+            )
           : [];
-      })
-      .then((items) => setCategories(items.slice(0, 5)))
-      .catch(() => setCategories([]));
+
+        setCategories(validCategories.slice(0, 5));
+      } catch (error) {
+        if (error instanceof Error && error.name !== "AbortError") {
+          setCategories([]);
+        }
+      }
+    }
+
+    void loadCategories();
 
     return () => controller.abort();
   }, []);
@@ -99,19 +112,20 @@ export function Footer() {
 
   return (
     <footer className="bg-[#102b20] text-white">
-      <div className="container-page grid grid-cols-1 gap-x-8 gap-y-10 py-14 sm:grid-cols-2 lg:grid-cols-5 lg:gap-8 lg:py-16">
+      {/* Main Footer */}
+      <div className="container-page grid grid-cols-1 gap-x-8 gap-y-10 py-12 sm:grid-cols-2 sm:gap-y-12 lg:grid-cols-5 lg:gap-8 lg:py-16">
 
         {/* Brand & Description */}
         <div className="sm:col-span-2 lg:col-span-1">
           <Link
             href="/"
             className="inline-flex items-center gap-2 text-2xl font-extrabold"
-            aria-label="EcoCycle home"
+            aria-label="EcoCollect home"
           >
             <span className="grid size-10 place-items-center rounded-2xl bg-emerald-500 text-white">
               <Leaf size={22} />
             </span>
-            ecocycle
+            EcoCollect
           </Link>
 
           <p className="mt-5 max-w-xs text-sm leading-7 text-emerald-100/70">
@@ -129,7 +143,10 @@ export function Footer() {
         <div>
           <h2 className="font-bold text-white">Explore</h2>
 
-          <div className="mt-5 grid gap-3 text-sm text-emerald-100/70">
+          <nav
+            aria-label="Footer navigation"
+            className="mt-5 grid gap-3 text-sm text-emerald-100/70"
+          >
             <Link href="/" className={linkClass}>
               Home
             </Link>
@@ -142,10 +159,13 @@ export function Footer() {
               Our Services
             </Link>
 
-            <Link href="/services#how-it-works" className={linkClass}>
+            <Link
+              href="/services#how-it-works"
+              className={linkClass}
+            >
               How It Works
             </Link>
-          </div>
+          </nav>
         </div>
 
         {/* Dynamic Waste Categories */}
@@ -164,14 +184,17 @@ export function Footer() {
                 </Link>
               ))
             ) : (
-              <Link href="/waste-categories" className={linkClass}>
+              <Link
+                href="/waste-categories"
+                className={linkClass}
+              >
                 Browse All Categories
               </Link>
             )}
 
             <Link
               href="/waste-categories"
-              className="mt-1 inline-flex items-center gap-1 font-medium text-emerald-300 transition-colors hover:text-white"
+              className="mt-1 inline-flex w-fit items-center gap-1 font-medium text-emerald-300 transition-colors hover:text-white"
             >
               View All Categories
               <ArrowUpRight size={14} />
@@ -229,10 +252,10 @@ export function Footer() {
                 className="mt-1 shrink-0 text-emerald-300"
               />
               <a
-                href={`mailto:${supportEmail}`}
+                href={`mailto:${SUPPORT_EMAIL}`}
                 className="transition-colors hover:text-white"
               >
-                {supportEmail}
+                {SUPPORT_EMAIL}
               </a>
             </p>
 
@@ -242,10 +265,10 @@ export function Footer() {
                 className="mt-1 shrink-0 text-emerald-300"
               />
               <a
-                href={`tel:${supportPhone}`}
+                href={`tel:${SUPPORT_PHONE}`}
                 className="transition-colors hover:text-white"
               >
-                {supportPhone}
+                {SUPPORT_PHONE}
               </a>
             </p>
           </div>
@@ -256,18 +279,18 @@ export function Footer() {
               Follow Us
             </h3>
 
-            <div className="mt-4 flex items-center gap-4 text-emerald-100/70">
+            <div className="mt-4 flex flex-wrap items-center gap-4 text-emerald-100/70">
               {socialLinks.map(({ label, href, icon: Icon }) => (
                 <a
                   key={label}
                   href={href}
                   target="_blank"
                   rel="noopener noreferrer"
-                  aria-label={label}
+                  aria-label={`Visit ${label}`}
                   title={label}
-                  className="transition-all duration-200 hover:-translate-y-1 hover:text-emerald-300"
+                  className="inline-flex size-9 items-center justify-center rounded-full border border-white/10 transition-all duration-200 hover:-translate-y-1 hover:border-emerald-400 hover:bg-emerald-500/15 hover:text-emerald-300"
                 >
-                  <Icon size={19} />
+                  <Icon size={18} />
                 </a>
               ))}
             </div>
@@ -279,7 +302,7 @@ export function Footer() {
       <div className="border-t border-white/10">
         <div className="container-page flex flex-col justify-between gap-3 py-5 text-xs text-emerald-100/50 sm:flex-row sm:items-center">
           <span>
-            © {new Date().getFullYear()} EcoCycle. All rights reserved.
+            © {new Date().getFullYear()} EcoCollect. All rights reserved.
           </span>
 
           <Link
