@@ -1,3 +1,4 @@
+
 "use client";
 
 import Link from "next/link";
@@ -28,6 +29,8 @@ import {
   WifiOff,
 } from "lucide-react";
 
+import CreatorProfileCard from "@/components/site/creator-profile-card";
+
 type Message = {
   role: "user" | "model";
   content: string;
@@ -51,6 +54,93 @@ const suggestions = [
   },
 ];
 
+
+/**
+ * Detect questions asking about the assistant's creator,
+ * maker, builder, or developer.
+ * Supports common English and Bengali variations.
+ */
+function isCreatorQuestion(question: string): boolean {
+  const normalizedQuestion = question
+    .toLowerCase()
+    .trim()
+    .replace(/[?!.,،؛؟]/g, "")
+    .replace(/\s+/g, " ");
+
+  // English question patterns
+  const englishPatterns = [
+    // Who made / created / built / developed you?
+    /\bwho\s+(made|make|create|created|build|built|develop|developed)\s+(you|u)\b/,
+    /\bwho\s+(made|make|create|created|build|built|develop|developed)\s+(this\s+)?(ai|assistant|chatbot)\b/,
+
+    // Who is your creator / maker / developer?
+    /\bwho\s+(is|are)\s+your\s+(creator|maker|developer|builder)\b/,
+    /\bwho'?s\s+your\s+(creator|maker|developer|builder)\b/,
+
+    // Tell me about your creator / developer
+    /\btell\s+me\s+about\s+your\s+(creator|maker|developer|builder)\b/,
+
+    // Direct creator-related questions
+    /\b(your|the)\s+(creator|maker|developer|builder)\b/,
+    /\bwho\s+(created|built|developed|made)\s+ecocollect\b/,
+    /\bwho\s+(is|are)\s+behind\s+(you|ecocollect)\b/,
+  ];
+
+  // Bengali question patterns
+  const bengaliPatterns = [
+    "তোমাকে কে বানিয়েছে",
+    "তোমাকে কে বানিয়েছে",
+    "তোমাকে কে বানাইছে",
+    "তোমাকে কে তৈরি করেছে",
+    "তোমাকে কে বানালো",
+    "কে তোমাকে বানিয়েছে",
+    "কে তোমাকে বানিয়েছে",
+    "কে তোমাকে তৈরি করেছে",
+
+    "তোমার creator কে",
+    "তোমার ক্রিয়েটর কে",
+    "তোমার নির্মাতা কে",
+    "তোমার তৈরিকারী কে",
+    "তোমার developer কে",
+    "তোমার ডেভেলপার কে",
+    "তোমার maker কে",
+
+    "এই ai কে তৈরি করেছে",
+    "এই এআই কে তৈরি করেছে",
+    "এই ai কে বানিয়েছে",
+    "এই এআই কে বানিয়েছে",
+
+    "এই chatbot কে তৈরি করেছে",
+    "এই চ্যাটবট কে তৈরি করেছে",
+    "এই assistant কে তৈরি করেছে",
+    "এই অ্যাসিস্ট্যান্ট কে তৈরি করেছে",
+
+    "ইকোকলেক্ট কে তৈরি করেছে",
+    "ইকোকলেক্ট কে বানিয়েছে",
+    "ইকোকলেক্ট অ্যাসিস্ট্যান্ট কে তৈরি করেছে",
+
+    "তোমার creator সম্পর্কে বলো",
+    "তোমার developer সম্পর্কে বলো",
+    "তোমার নির্মাতা সম্পর্কে বলো",
+    "তোমার তৈরিকারী সম্পর্কে বলো",
+
+    "তোমাকে কারা তৈরি করেছে",
+    "তোমাকে কারা বানিয়েছে",
+    "তোমার নির্মাতা সম্পর্কে জানতে চাই",
+  ];
+
+  const matchesEnglish = englishPatterns.some((pattern) =>
+    pattern.test(normalizedQuestion)
+  );
+
+  const matchesBengali = bengaliPatterns.some((pattern) =>
+    normalizedQuestion.includes(pattern)
+  );
+
+  return matchesEnglish || matchesBengali;
+}
+
+
 export default function ChatPage() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
@@ -63,19 +153,23 @@ export default function ChatPage() {
   const assistantMessageRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
-  // Smoothly bring the first line of the newest AI answer into view.
-  // A controlled animation avoids the sudden native scroll jump.
+  // Smoothly scroll to the newest assistant answer.
   useEffect(() => {
     const lastMessage = messages[messages.length - 1];
     const chatArea = chatAreaRef.current;
     const assistantMessage = assistantMessageRef.current;
 
-    if (lastMessage?.role !== "model" || !chatArea || !assistantMessage) {
+    if (
+      lastMessage?.role !== "model" ||
+      !chatArea ||
+      !assistantMessage
+    ) {
       return;
     }
 
     let frame = 0;
     const startTop = chatArea.scrollTop;
+
     const targetTop = Math.max(
       0,
       assistantMessage.getBoundingClientRect().top -
@@ -83,6 +177,7 @@ export default function ChatPage() {
         chatArea.scrollTop -
         16
     );
+
     const distance = targetTop - startTop;
 
     if (Math.abs(distance) < 8) return;
@@ -92,7 +187,12 @@ export default function ChatPage() {
 
     const animateScroll = (time: number) => {
       if (startTime === null) startTime = time;
-      const progress = Math.min((time - startTime) / duration, 1);
+
+      const progress = Math.min(
+        (time - startTime) / duration,
+        1
+      );
+
       const eased = 1 - Math.pow(1 - progress, 3);
 
       chatArea.scrollTop = startTop + distance * eased;
@@ -114,10 +214,16 @@ export default function ChatPage() {
     if (!textarea) return;
 
     textarea.style.height = "auto";
-    textarea.style.height = `${Math.min(textarea.scrollHeight, 128)}px`;
+    textarea.style.height = `${Math.min(
+      textarea.scrollHeight,
+      128
+    )}px`;
   }, [input]);
 
-  async function sendMessage(text = input, retry = false) {
+  async function sendMessage(
+    text = input,
+    retry = false
+  ) {
     const content = text.trim();
 
     if (!content || loading) return;
@@ -173,7 +279,10 @@ export default function ChatPage() {
 
       setMessages((current) => [
         ...current,
-        { role: "model", content: data.reply },
+        {
+          role: "model",
+          content: data.reply,
+        },
       ]);
     } catch (cause) {
       setError(
@@ -214,13 +323,18 @@ export default function ChatPage() {
     }
   }
 
-  async function copyAnswer(content: string, index: number) {
+  async function copyAnswer(
+    content: string,
+    index: number
+  ) {
     try {
       await navigator.clipboard.writeText(content);
       setCopiedIndex(index);
       setCopyError("");
     } catch {
-      setCopyError("Could not copy this answer. Please try again.");
+      setCopyError(
+        "Could not copy this answer. Please try again."
+      );
     }
   }
 
@@ -248,6 +362,7 @@ export default function ChatPage() {
               <h1 className="truncate text-sm font-extrabold tracking-tight text-slate-900 sm:text-base">
                 EcoCollect Assistant
               </h1>
+
               <p className="mt-0.5 flex items-center gap-1.5 text-[10px] font-medium text-emerald-700 sm:text-xs">
                 <Sparkles size={12} />
                 Your smart recycling companion
@@ -265,7 +380,9 @@ export default function ChatPage() {
               className="flex h-9 items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-2.5 text-xs font-bold text-emerald-800 transition hover:bg-emerald-100 disabled:cursor-not-allowed disabled:opacity-40 sm:h-10 sm:px-3"
             >
               <Plus size={16} />
-              <span className="hidden sm:inline">New chat</span>
+              <span className="hidden sm:inline">
+                New chat
+              </span>
             </button>
           </div>
         </header>
@@ -285,6 +402,7 @@ export default function ChatPage() {
                   <div className="grid size-20 place-items-center rounded-[1.8rem] bg-gradient-to-br from-emerald-100 to-green-200 text-emerald-800 shadow-inner sm:size-24">
                     <Bot size={42} strokeWidth={1.6} />
                   </div>
+
                   <span className="absolute -right-2 -top-2 grid size-9 place-items-center rounded-xl border-4 border-[#f9fcf9] bg-emerald-700 text-white shadow-md">
                     <Sparkles size={15} />
                   </span>
@@ -313,6 +431,7 @@ export default function ChatPage() {
                     <p className="text-left text-xs font-extrabold uppercase tracking-wider text-slate-500">
                       Explore what you can ask
                     </p>
+
                     <span className="text-[10px] font-medium text-slate-400">
                       Quick suggestions
                     </span>
@@ -327,7 +446,9 @@ export default function ChatPage() {
                           key={item.title}
                           type="button"
                           disabled={loading}
-                          onClick={() => void sendMessage(item.description)}
+                          onClick={() =>
+                            void sendMessage(item.description)
+                          }
                           className="group flex min-h-36 flex-col rounded-2xl border border-emerald-950/[0.07] bg-white p-4 text-left shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-emerald-300 hover:shadow-lg hover:shadow-emerald-900/5 disabled:opacity-50 sm:p-5"
                         >
                           <span className="mb-4 grid size-10 place-items-center rounded-xl bg-emerald-50 text-emerald-700 transition-colors group-hover:bg-emerald-700 group-hover:text-white">
@@ -357,11 +478,18 @@ export default function ChatPage() {
 
                 <div className="mt-7 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[11px] font-medium text-slate-400">
                   <span className="flex items-center gap-1.5">
-                    <ShieldCheck size={13} className="text-emerald-600" />
+                    <ShieldCheck
+                      size={13}
+                      className="text-emerald-600"
+                    />
                     Responsible recycling guidance
                   </span>
+
                   <span className="flex items-center gap-1.5">
-                    <MessageCircle size={13} className="text-emerald-600" />
+                    <MessageCircle
+                      size={13}
+                      className="text-emerald-600"
+                    />
                     AI powered assistance
                   </span>
                 </div>
@@ -370,86 +498,111 @@ export default function ChatPage() {
               <>
                 <div className="mx-auto flex items-center gap-3 py-1">
                   <span className="h-px w-8 bg-emerald-200" />
+
                   <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-slate-400">
                     Conversation
                   </span>
+
                   <span className="h-px w-8 bg-emerald-200" />
                 </div>
 
-                {messages.map((message, index) => (
-                  <div
-                    key={`${index}-${message.role}`}
-                    ref={
-                      message.role === "model" && index === messages.length - 1
-                        ? assistantMessageRef
-                        : undefined
-                    }
-                    className={`flex w-full ${
-                      message.role === "user"
-                        ? "justify-end"
-                        : "justify-start"
-                    }`}
-                  >
+                {messages.map((message, index) => {
+                  const showCreatorProfile =
+                    message.role === "model" &&
+                    index > 0 &&
+                    messages[index - 1]?.role === "user" &&
+                    isCreatorQuestion(
+                      messages[index - 1].content
+                    );
+
+                  return (
                     <div
-                      className={`flex max-w-[96%] items-end gap-2 sm:max-w-[85%] sm:gap-3 ${
+                      key={`${index}-${message.role}`}
+                      ref={
+                        message.role === "model" &&
+                        index === messages.length - 1
+                          ? assistantMessageRef
+                          : undefined
+                      }
+                      className={`flex w-full ${
                         message.role === "user"
-                          ? "flex-row-reverse"
-                          : "flex-row"
+                          ? "justify-end"
+                          : "justify-start"
                       }`}
                     >
-                      <span
-                        className={`grid size-8 shrink-0 place-items-center rounded-xl sm:size-9 ${
+                      <div
+                        className={`flex max-w-[96%] items-end gap-2 sm:max-w-[85%] sm:gap-3 ${
                           message.role === "user"
-                            ? "bg-slate-200 text-slate-600"
-                            : "bg-gradient-to-br from-emerald-500 to-emerald-800 text-white shadow-sm"
+                            ? "flex-row-reverse"
+                            : "flex-row"
                         }`}
                       >
-                        {message.role === "user" ? (
-                          <User size={16} />
-                        ) : (
-                          <Bot size={18} />
-                        )}
-                      </span>
-
-                      <div className="min-w-0">
-                        <div
-                          className={`rounded-2xl px-4 py-3 text-sm leading-7 shadow-sm sm:px-5 ${
+                        <span
+                          className={`grid size-8 shrink-0 place-items-center rounded-xl sm:size-9 ${
                             message.role === "user"
-                              ? "rounded-br-md bg-gradient-to-br from-emerald-600 to-emerald-700 text-white shadow-emerald-900/10"
-                              : "rounded-bl-md border border-slate-100 bg-white text-slate-700 shadow-slate-900/[0.03]"
+                              ? "bg-slate-200 text-slate-600"
+                              : "bg-gradient-to-br from-emerald-500 to-emerald-800 text-white shadow-sm"
                           }`}
                         >
-                          <p className="whitespace-pre-wrap break-words">
-                            {message.content}
-                          </p>
-                        </div>
+                          {message.role === "user" ? (
+                            <User size={16} />
+                          ) : (
+                            <Bot size={18} />
+                          )}
+                        </span>
 
-                        {message.role === "model" && (
-                          <div className="mt-2 flex items-center gap-2 pl-1">
-                            <button
-                              type="button"
-                              onClick={() => void copyAnswer(message.content, index)}
-                              className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-[11px] font-semibold text-slate-400 transition hover:bg-emerald-50 hover:text-emerald-700"
-                              aria-label="Copy answer"
-                            >
-                              {copiedIndex === index ? (
-                                <>
-                                  <Check size={13} />
-                                  Copied
-                                </>
-                              ) : (
-                                <>
-                                  <Copy size={13} />
-                                  Copy answer
-                                </>
-                              )}
-                            </button>
+                        <div className="min-w-0">
+                          <div
+                            className={`rounded-2xl px-4 py-3 text-sm leading-7 shadow-sm sm:px-5 ${
+                              message.role === "user"
+                                ? "rounded-br-md bg-gradient-to-br from-emerald-600 to-emerald-700 text-white shadow-emerald-900/10"
+                                : "rounded-bl-md border border-slate-100 bg-white text-slate-700 shadow-slate-900/[0.03]"
+                            }`}
+                          >
+                            <p className="whitespace-pre-wrap break-words">
+                              {message.content}
+                            </p>
                           </div>
-                        )}
+
+                          {/* Creator profile appears only for creator questions */}
+                          {showCreatorProfile && (
+                            <div className="mt-4 w-full">
+                              <CreatorProfileCard />
+                            </div>
+                          )}
+
+                          {message.role === "model" && (
+                            <div className="mt-2 flex items-center gap-2 pl-1">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  void copyAnswer(
+                                    message.content,
+                                    index
+                                  )
+                                }
+                                className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-[11px] font-semibold text-slate-400 transition hover:bg-emerald-50 hover:text-emerald-700"
+                                aria-label="Copy answer"
+                              >
+                                {copiedIndex === index ? (
+                                  <>
+                                    <Check size={13} />
+                                    Copied
+                                  </>
+                                ) : (
+                                  <>
+                                    <Copy size={13} />
+                                    Copy answer
+                                  </>
+                                )}
+                              </button>
+                            </div>
+                          )}
+                        </div>
                       </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </>
             )}
 
@@ -460,8 +613,15 @@ export default function ChatPage() {
                   <Bot size={18} />
                 </span>
 
-                <div className="w-full max-w-sm rounded-2xl rounded-bl-md border border-slate-100 bg-white p-4 shadow-sm" role="status" aria-label="Assistant is preparing a response">
-                  <span className="mb-3 block text-xs font-semibold text-emerald-700">Preparing your answer…</span>
+                <div
+                  className="w-full max-w-sm rounded-2xl rounded-bl-md border border-slate-100 bg-white p-4 shadow-sm"
+                  role="status"
+                  aria-label="Assistant is preparing a response"
+                >
+                  <span className="mb-3 block text-xs font-semibold text-emerald-700">
+                    Preparing your answer…
+                  </span>
+
                   <div className="h-3 w-4/5 animate-pulse rounded bg-slate-200" />
                   <div className="mt-2 h-3 w-full animate-pulse rounded bg-slate-100" />
                   <div className="mt-2 h-3 w-2/3 animate-pulse rounded bg-slate-100" />
@@ -491,7 +651,10 @@ export default function ChatPage() {
                       void sendMessage(last.content, true);
                     }
                   }}
-                  disabled={loading || messages[messages.length - 1]?.role !== "user"}
+                  disabled={
+                    loading ||
+                    messages[messages.length - 1]?.role !== "user"
+                  }
                   className="mt-3 rounded-lg bg-rose-100 px-3 py-1.5 text-xs font-bold transition hover:bg-rose-200 disabled:opacity-50"
                 >
                   Try again
@@ -500,7 +663,10 @@ export default function ChatPage() {
             )}
 
             {copyError && (
-              <p role="alert" className="text-center text-xs text-rose-600">
+              <p
+                role="alert"
+                className="text-center text-xs text-rose-600"
+              >
                 {copyError}
               </p>
             )}
@@ -535,7 +701,9 @@ export default function ChatPage() {
               <textarea
                 ref={textareaRef}
                 value={input}
-                onChange={(event) => setInput(event.target.value)}
+                onChange={(event) =>
+                  setInput(event.target.value)
+                }
                 onKeyDown={handleKeyDown}
                 rows={1}
                 maxLength={4000}
@@ -551,7 +719,10 @@ export default function ChatPage() {
                 className="grid size-11 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-emerald-600 to-emerald-800 text-white shadow-md shadow-emerald-800/15 transition-all hover:-translate-y-0.5 hover:shadow-lg hover:shadow-emerald-800/20 active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none"
               >
                 {loading ? (
-                  <Loader2 size={19} className="animate-spin" />
+                  <Loader2
+                    size={19}
+                    className="animate-spin"
+                  />
                 ) : (
                   <Send size={18} />
                 )}
@@ -559,7 +730,6 @@ export default function ChatPage() {
             </form>
 
             <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 px-1">
-              
               <p className="text-[10px] text-slate-400 sm:text-[11px]">
                 Powered by EcoCollect AI
               </p>
