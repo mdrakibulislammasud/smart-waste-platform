@@ -1,7 +1,7 @@
 import { betterAuth } from "better-auth";
 import { mongodbAdapter } from "@better-auth/mongo-adapter";
 import { jwt } from "better-auth/plugins";
-import { getMongoDb } from "@/lib/mongodb";
+import { mongoClient } from "@/lib/mongodb";
 
 const baseURL = (process.env.BETTER_AUTH_URL ?? "http://localhost:3000").replace(/\/+$/, "");
 const secret = process.env.BETTER_AUTH_SECRET;
@@ -10,7 +10,7 @@ if (!secret || secret.length < 32) {
   throw new Error("BETTER_AUTH_SECRET must be set to a random string of at least 32 characters");
 }
 
-const db = await getMongoDb();
+const db = mongoClient.db();
 
 export const auth = betterAuth({
   appName: "Smart Waste Collection & Recycling",
