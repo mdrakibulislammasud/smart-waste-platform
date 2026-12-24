@@ -299,7 +299,7 @@ Payment transaction statuses:
 - Improved Cloudinary configuration validation.
 - Replaced hardcoded footer contact and social information with environment-based configuration.
 - Displayed social links only when valid HTTPS URLs are configured.
-- Removed the internal design-system development page from the application.
+- Kept the internal design-system showcase restricted to development mode; the page returns a not-found response outside development.
 - Kept environment-specific values outside committed application source.
 - Retained `.env.example` as the configuration reference.
 
