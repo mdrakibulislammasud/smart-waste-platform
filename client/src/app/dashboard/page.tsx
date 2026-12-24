@@ -3,7 +3,11 @@ import { useCallback,useEffect,useState } from "react";
 import Link from "next/link";
 import { ArrowRight, ClipboardList, PlusCircle, CreditCard, Recycle, CalendarDays, CheckCircle2, Banknote, RefreshCw, ArrowUpRight } from "lucide-react";
 import { getApiBearerToken } from "@/lib/api-token";
-import { PersonalCharts } from "@/components/dashboard/AnalyticsCharts";
+import dynamic from "next/dynamic";
+const PersonalCharts = dynamic(() => import("@/components/dashboard/AnalyticsCharts").then((m) => m.PersonalCharts), {
+  ssr: false,
+  loading: () => <div className="mt-4 h-64 animate-pulse rounded-2xl bg-slate-100" aria-label="Loading charts" />,
+});
 import { DashboardDataSkeleton } from "@/components/ui/skeleton";
 import { DashboardHero, DashboardLoadError, DashboardSectionTitle, MetricCard, dashboardButton } from "@/components/dashboard/DashboardUI";
 const API=(process.env.NEXT_PUBLIC_API_URL??"http://localhost:5000/api").replace(/\/+$/,"");

@@ -6,6 +6,7 @@ import { ArrowLeft, Bell, CheckCheck, Circle, RefreshCw } from "lucide-react";
 import Link from "next/link";
 import { authClient } from "@/lib/auth-client";
 import { ROLE_HOME, isUserRole } from "@/lib/role-routing";
+import { notificationHref } from "@/lib/notification-href";
 import { getApiBearerToken } from "@/lib/api-token";
 
 type NotificationItem = { _id: string; title: string; message: string; type: string; isRead: boolean; createdAt: string; collectionRequest?: string | null };
@@ -22,30 +23,11 @@ export default function NotificationsPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  const notificationHref = (item: NotificationItem) => {
-    const requestId = typeof item.collectionRequest === "string"
-      ? item.collectionRequest
-      : item.collectionRequest && typeof item.collectionRequest === "object"
-        ? (item.collectionRequest as { _id?: string })._id
-        : undefined;
-    if (!requestId) return roleValue === "operator" ? "/operator/requests" : dashboardHref;
-
-    const role = isUserRole(roleValue) ? roleValue : "customer";
-    if (role === "admin") return `/admin/requests/${requestId}`;
-    if (role === "operator") {
-      // Assignment notifications should land on the schedule action, not just the read-only summary.
-      if (item.type === "PAYMENT_COMPLETED") return `/operator/recycling`;
-      return ["REQUEST_APPROVED", "OPERATOR_ASSIGNED"].includes(item.type) ? `/operator/requests/${requestId}` : `/operator/requests/${requestId}`;
-    }
-    // Payment-ready notifications take the Customer straight to the payment panel.
-    return item.type === "GENERAL" && /final fee|payment/i.test(item.message)
-      ? `/dashboard/requests/${requestId}`
-      : `/dashboard/requests/${requestId}`;
-  };
+  const hrefFor = (item: NotificationItem) => notificationHref(item, roleValue);
 
   async function openNotification(item: NotificationItem) {
     if (!item.isRead) await markRead(item._id);
-    router.push(notificationHref(item));
+    router.push(hrefFor(item));
   }
 
   const load = useCallback(async () => {

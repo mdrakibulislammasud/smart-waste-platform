@@ -177,7 +177,7 @@ export function Footer() {
               categories.map((category) => (
                 <Link
                   key={category._id}
-                  href={`/waste-categories#${category._id}`}
+                  href={`/waste-categories?category=${encodeURIComponent(category._id)}`}
                   className={linkClass}
                 >
                   {category.name}

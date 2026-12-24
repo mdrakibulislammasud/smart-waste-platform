@@ -3,7 +3,14 @@ import { ArrowRight, Leaf, Recycle } from "lucide-react";
 import { CategoryBrowser } from "@/components/categories/category-browser";
 import { RequestCollectionCTA } from "@/components/site/request-collection-cta";
 
-export default function WasteCategoriesPage() {
+export default async function WasteCategoriesPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ category?: string | string[] }>;
+}) {
+  const params = await searchParams;
+  const focusId = typeof params.category === "string" ? params.category : undefined;
+
   return (
     <main>
       {/* Hero Section */}
@@ -17,7 +24,7 @@ export default function WasteCategoriesPage() {
             A greener future starts with us
           </div>
 
-          <h1 className="mt-6 max-w-3xl text-5xl font-black leading-[1.08] tracking-tight text-slate-900 sm:text-6xl">
+          <h1 className="mt-6 max-w-3xl text-4xl font-black leading-[1.08] tracking-tight text-slate-900 sm:text-6xl">
             Every Waste Has a{" "}
             <span className="text-emerald-700">Better Way.</span>
           </h1>
@@ -92,7 +99,7 @@ export default function WasteCategoriesPage() {
             </div>
           </div>
 
-          <CategoryBrowser />
+          <CategoryBrowser focusId={focusId} />
         </div>
       </section>
 

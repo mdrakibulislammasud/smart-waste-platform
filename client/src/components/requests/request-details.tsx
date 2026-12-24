@@ -1,6 +1,7 @@
 
 "use client";
 
+import { useScrollToHash } from "@/hooks/use-scroll-to-hash";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import {
@@ -107,6 +108,7 @@ const statusClass: Record<string, string> = {
 export function RequestDetails({ requestId }: { requestId: string }) {
   const [item, setItem] = useState<Detail | null>(null);
   const [loading, setLoading] = useState(true);
+  useScrollToHash(!loading && !!item);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
@@ -270,7 +272,7 @@ export function RequestDetails({ requestId }: { requestId: string }) {
     return (
       <div className="rounded-2xl border bg-white p-12 text-center text-slate-500">
         <Loader2 className="mx-auto mb-2 animate-spin" />
-        Loading requestâ€¦
+        Loading request…
       </div>
     );
   }
@@ -367,7 +369,7 @@ export function RequestDetails({ requestId }: { requestId: string }) {
                     </p>
 
                     <p className="mt-1 text-sm text-slate-500">
-                      Estimated: {waste.estimatedWeight} kg Â· Unit price:{" "}
+                      Estimated: {waste.estimatedWeight} kg · Unit price:{" "}
                       {money(waste.unitPrice)} / kg
                     </p>
 
@@ -381,11 +383,11 @@ export function RequestDetails({ requestId }: { requestId: string }) {
                       waste.processingStatus && (
                         <div className="mt-2 rounded-lg bg-emerald-50/70 p-3 text-xs text-slate-700">
                           <p className="font-semibold text-emerald-800">
-                            Recycling Â· {waste.processingStatus}
+                            Recycling · {waste.processingStatus}
                           </p>
 
                           <p className="mt-1">
-                            Recyclable: {waste.recyclableWeight ?? 0} kg Â·
+                            Recyclable: {waste.recyclableWeight ?? 0} kg ·
                             Non-recyclable: {waste.nonRecyclableWeight ?? 0} kg
                           </p>
 
@@ -394,7 +396,7 @@ export function RequestDetails({ requestId }: { requestId: string }) {
                               <p className="mt-1">
                                 Center: {waste.recyclingCenter.name}
                                 {waste.recyclingCenter.address
-                                  ? ` Â· ${waste.recyclingCenter.address}`
+                                  ? ` · ${waste.recyclingCenter.address}`
                                   : ""}
                               </p>
                             )}
@@ -420,7 +422,7 @@ export function RequestDetails({ requestId }: { requestId: string }) {
                         rel="noreferrer"
                         className="mt-2 inline-block text-xs font-semibold text-emerald-700"
                       >
-                        View uploaded photo â†—
+                        View uploaded photo ↗
                       </a>
                     )}
                   </div>
@@ -489,7 +491,7 @@ export function RequestDetails({ requestId }: { requestId: string }) {
                 "en-BD",
                 { dateStyle: "long" }
               )}{" "}
-              Â· {item.schedule.preferredTimeSlot}
+              · {item.schedule.preferredTimeSlot}
             </p>
 
             {item.schedule.confirmedDate && (
@@ -499,7 +501,7 @@ export function RequestDetails({ requestId }: { requestId: string }) {
                   "en-BD",
                   { dateStyle: "long" }
                 )}{" "}
-                Â· {item.schedule.confirmedTimeSlot}
+                · {item.schedule.confirmedTimeSlot}
               </p>
             )}
 
@@ -692,7 +694,7 @@ export function RequestDetails({ requestId }: { requestId: string }) {
                   className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 py-3 text-sm font-bold text-white hover:bg-emerald-800 disabled:opacity-60"
                 >
                   <CreditCard size={17} />
-                  {busy ? "Preparing secure checkoutâ€¦" : "Pay now"}
+                  {busy ? "Preparing secure checkout…" : "Pay now"}
                 </button>
               )}
 
@@ -707,7 +709,7 @@ export function RequestDetails({ requestId }: { requestId: string }) {
                   className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 py-3 text-sm font-bold text-white hover:bg-emerald-800 disabled:opacity-60"
                 >
                   <CreditCard size={17} />
-                  {busy ? "Preparing secure checkoutâ€¦" : "Retry payment"}
+                  {busy ? "Preparing secure checkout…" : "Retry payment"}
                 </button>
               )}
 
@@ -783,7 +785,7 @@ export function RequestDetails({ requestId }: { requestId: string }) {
               href="/dashboard/payments"
               className="mt-3 inline-flex text-sm font-semibold text-emerald-700"
             >
-              View payment history â†’
+              View payment history →
             </Link>
           </section>
 
@@ -807,7 +809,7 @@ export function RequestDetails({ requestId }: { requestId: string }) {
                 onClick={cancelRequest}
                 className="mt-4 w-full rounded-xl border border-red-200 bg-white px-4 py-2.5 text-sm font-bold text-red-700 hover:bg-red-50 disabled:opacity-60"
               >
-                {busy ? "Cancellingâ€¦" : "Cancel this request"}
+                {busy ? "Cancelling…" : "Cancel this request"}
               </button>
             ) : (
               <p className="mt-3 text-xs font-semibold text-amber-800">

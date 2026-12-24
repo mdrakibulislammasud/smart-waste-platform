@@ -22,7 +22,7 @@ export function AdminRequestActions({ requestId, status, onDone }: { requestId: 
     (async () => {
       try {
         const token = await getApiBearerToken();
-        const response = await fetch(`${API}/admin/requests?limit=1`, { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" });
+        const response = await fetch(`${API}/admin/operator-options`, { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" });
         const data = await response.json();
         if (!response.ok) throw new Error(data.message ?? "Could not load operators.");
         if (active) setOperators(data.operators ?? []);

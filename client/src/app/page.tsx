@@ -219,7 +219,7 @@ export default function HomePage() {
               </p>
             </div>
 
-            <div className="absolute -bottom-5 right-4 flex items-center gap-3 rounded-2xl border border-white/80 bg-white p-3.5 shadow-xl shadow-emerald-950/10 sm:right-8 sm:p-4">
+            <div className="relative mt-3 flex sm:absolute sm:mt-0 sm:-bottom-5 items-center gap-3 rounded-2xl border border-white/80 bg-white p-3.5 shadow-xl shadow-emerald-950/10 sm:right-8 sm:p-4">
               <span className="grid size-11 place-items-center rounded-xl bg-emerald-100 text-emerald-800">
                 <Sprout size={23} />
               </span>

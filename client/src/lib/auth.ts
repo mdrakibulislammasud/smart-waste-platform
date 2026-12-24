@@ -17,6 +17,10 @@ export const auth = betterAuth({
   baseURL,
   secret,
   database: mongodbAdapter(db),
+  session: {
+    // Validate sessions from a signed cookie for a few minutes instead of querying MongoDB on every navigation.
+    cookieCache: { enabled: true, maxAge: 3 * 60 },
+  },
   emailAndPassword: {
     enabled: true,
     minPasswordLength: 8,

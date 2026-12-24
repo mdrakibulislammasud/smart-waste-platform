@@ -1,6 +1,7 @@
 
 "use client";
 
+import { clearApiTokenCache } from "@/lib/api-token";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
@@ -118,6 +119,7 @@ export function Navbar() {
 
     try {
       await authClient.signOut();
+      clearApiTokenCache();
       setProfileOpen(false);
       setMobileOpen(false);
       router.replace("/");
@@ -175,7 +177,7 @@ export function Navbar() {
         </nav>
 
         {/* Desktop actions */}
-        <div className="hidden shrink-0 items-center gap-3 md:flex">
+        <div className="hidden shrink-0 items-center gap-3 lg:flex">
           {isPending ? (
             <div
               className="h-10 w-28 animate-pulse rounded-full bg-slate-100"
@@ -274,7 +276,7 @@ export function Navbar() {
         </div>
 
         {/* Mobile actions */}
-        <div className="flex items-center gap-2 md:hidden">
+        <div className="flex items-center gap-2 lg:hidden">
           {!isPending && session && <NotificationBell />}
 
           <button
@@ -291,7 +293,7 @@ export function Navbar() {
 
       {/* Mobile menu */}
       {mobileOpen && (
-        <div className="border-t border-slate-100 bg-white md:hidden">
+        <div className="border-t border-slate-100 bg-white lg:hidden">
           <nav
             aria-label="Mobile navigation"
             className="container-page flex max-h-[calc(100dvh-72px)] flex-col gap-1 overflow-y-auto overscroll-contain py-3 touch-pan-y [webkit-overflow-scrolling:touch]"

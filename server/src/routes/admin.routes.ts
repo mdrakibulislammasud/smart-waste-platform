@@ -92,6 +92,14 @@ async function callInternalOperators(path: string, init: RequestInit = {}): Prom
 // Collection request administration: approval, assignment, rejection and reassignment.
 const requestIdSchema = z.string().refine((value) => Types.ObjectId.isValid(value), "Invalid request id.");
 const assignmentInput = z.object({ operatorId: z.string().refine((value) => Types.ObjectId.isValid(value), "Select a valid operator.") });
+// Lightweight list for the "assign operator" dropdowns (avoids loading a whole page of requests just to get operators).
+adminRouter.get("/operator-options", asyncRoute(async (_req, res) => {
+  const db = mongoose.connection.db;
+  const operators = db
+    ? await db.collection("user").find({ role: "operator", isActive: { $ne: false } }, { projection: { name: 1, email: 1 } }).sort({ name: 1 }).toArray()
+    : [];
+  res.json({ operators: operators.map((u) => ({ id: String(u._id), name: String(u.name ?? "Operator"), email: String(u.email ?? "") })) });
+}));
 adminRouter.get("/requests", asyncRoute(async (req, res) => {
   const q = z.object({
     search: z.string().trim().max(100).default(""),

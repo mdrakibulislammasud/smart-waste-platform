@@ -1,6 +1,7 @@
 
 "use client";
 
+import { useScrollToHash } from "@/hooks/use-scroll-to-hash";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -51,6 +52,7 @@ export default function OperatorRequestDetail() {
   const id = params.id;
 
   const [item, setItem] = useState<Detail | null>(null);
+  useScrollToHash(!!item);
   const [date, setDate] = useState("");
   const [slot, setSlot] = useState("");
   const [weights, setWeights] = useState<Record<string, string>>({});

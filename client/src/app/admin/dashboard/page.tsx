@@ -2,7 +2,11 @@
 import { useCallback, useEffect, useState } from "react";
 import { Activity, BadgeCheck, Banknote, ClipboardList, Recycle, Truck, Users, UserRoundCog, Leaf, Settings2, MapPinned, RefreshCw } from "lucide-react";
 import { getApiBearerToken } from "@/lib/api-token";
-import { AdminCharts } from "@/components/dashboard/AnalyticsCharts";
+import dynamic from "next/dynamic";
+const AdminCharts = dynamic(() => import("@/components/dashboard/AnalyticsCharts").then((m) => m.AdminCharts), {
+  ssr: false,
+  loading: () => <div className="mt-4 h-64 animate-pulse rounded-2xl bg-slate-100" aria-label="Loading charts" />,
+});
 import { DashboardDataSkeleton } from "@/components/ui/skeleton";
 import { DashboardActionCard, DashboardHero, DashboardLoadError, DashboardSectionTitle, MetricCard, dashboardButton } from "@/components/dashboard/DashboardUI";
 const API=(process.env.NEXT_PUBLIC_API_URL??"http://localhost:5000/api").replace(/\/+$/,"");

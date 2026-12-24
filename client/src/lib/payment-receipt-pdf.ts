@@ -1,5 +1,4 @@
 
-import jsPDF from "jspdf";
 
 type ReceiptData = {
   receiptNumber: string;
@@ -48,11 +47,12 @@ const money = (amount: number, currency: string) => {
   }
 };
 
-export function downloadPaymentReceiptPdf(data: ReceiptData) {
+export async function downloadPaymentReceiptPdf(data: ReceiptData) {
   if (data.status?.toUpperCase() !== "PAID") {
     throw new Error("A receipt can only be generated for a paid transaction.");
   }
 
+  const { default: jsPDF } = await import("jspdf"); // loaded only when a receipt is requested
   const doc = new jsPDF({
     orientation: "portrait",
     unit: "mm",

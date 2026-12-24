@@ -369,3 +369,34 @@ The primary engineering focus areas are:
 - Environment configuration and deployment diagnostics.
 
 The existing application architecture and core functionality have been retained while addressing identified implementation and workflow issues.
+
+
+---
+
+## Merged final: Mobile-Fixed + notification and tablet fixes
+
+This version starts from `EcoCollect-Mobile-Fixed` (phone-friendly stacked tables, Noto Sans Bengali + Inter fonts, repaired special characters) and adds:
+
+- Notification bell items open the exact request for the signed-in role (`lib/notification-href.ts`); admin notifications open the Approve / Assign / Reject / Reassign / Cancel panel (`#admin-actions`).
+- `#admin-actions`, `#pickup-action`, `#payment-action` links now scroll into view after the page data loads.
+- Tablet navbar fix: below 1024px the menu button and panel are shown (previously nothing was visible between 768px and 1023px).
+- 16px form controls on phones (no iOS zoom), `viewport` metadata, smaller Waste Categories heading on phones.
+- Removed the public `/design-system` developer page.
+
+Verified: server and client `tsc --noEmit`, `eslint src`, and `next build` (37/37 pages).
+
+- **Footer waste categories:** footer category links now open `/waste-categories?category=<id>`, which shows only that category (with a "Show all categories" link) instead of the whole list. Unknown or inactive ids fall back to the full list.
+
+## Performance pass (slow route changes)
+
+| Cause | Fix | Effect |
+|---|---|---|
+| Every API call first requested a brand-new JWT (extra Next.js + MongoDB round trip) | `lib/api-token.ts` caches the token in memory until 1 minute before expiry, shares one in-flight request, and clears itself on sign-in/sign-out/account switch | Each page does one network call fewer per API request |
+| Session was re-read from MongoDB on every server-side navigation | Better Auth `session.cookieCache` (3 minutes) | Protected-page navigation no longer waits on the database |
+| Recharts (heavy) was bundled into all three dashboards | Charts are loaded on demand with a skeleton | Dashboard first-load JS: ~249 kB → ~132 kB |
+| jsPDF (heavy) was bundled into the payment details page | Loaded only when "Download receipt" is clicked | `/dashboard/payments/[id]` first-load JS: ~252 kB → ~124 kB |
+| Admin request panel fetched a full page of requests just to get the operator list | New `GET /api/admin/operator-options` returns only active operators | Lighter, faster panel |
+| `npm run dev` compiled each page on first visit with webpack | `dev` script now uses Turbopack | Faster local route changes |
+| Font family names | Font names are now quoted in Tailwind config | No fallback-font flicker from unquoted names |
+
+Tip: judge speed with `npm run build && npm start` (production). `next dev` compiles every page the first time you open it and is always slower. On free hosting tiers the backend may "sleep" and the first request after a pause takes several seconds.

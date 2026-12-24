@@ -3,6 +3,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import { RequestCollectionCTA } from "@/components/site/request-collection-cta";
 import {
@@ -26,8 +27,10 @@ type Category = {
 
 export function CategoryBrowser({
   compact = false,
+  focusId,
 }: {
   compact?: boolean;
+  focusId?: string;
 }) {
   const [items, setItems] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
@@ -94,12 +97,16 @@ export function CategoryBrowser({
   }, [retryKey]);
 
   // Search categories by name, description and accepted examples.
+  // When a specific category is opened (e.g. from the footer), show only that one.
+  const focused = !compact && focusId ? items.find((item) => item._id === focusId) : undefined;
+
   const filtered = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase();
+    const base = focused ? [focused] : items;
 
-    if (!normalizedQuery) return items;
+    if (!normalizedQuery) return base;
 
-    return items.filter((item) => {
+    return base.filter((item) => {
       const searchableText = [
         item.name,
         item.description,
@@ -110,7 +117,7 @@ export function CategoryBrowser({
 
       return searchableText.includes(normalizedQuery);
     });
-  }, [items, query]);
+  }, [items, query, focused]);
 
   const shown = compact ? filtered.slice(0, 6) : filtered;
 
@@ -155,6 +162,17 @@ export function CategoryBrowser({
 
   return (
     <>
+      {focused && (
+        <div className="mx-auto mb-6 flex max-w-xl flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm">
+          <p className="text-emerald-900">
+            Showing only <strong>{focused.name}</strong>
+          </p>
+          <Link href="/waste-categories" className="font-bold text-emerald-800 underline underline-offset-2">
+            Show all categories
+          </Link>
+        </div>
+      )}
+
       {/* Search */}
       {!compact && (
         <div className="mx-auto mb-10 max-w-xl">

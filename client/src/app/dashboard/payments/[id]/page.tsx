@@ -300,8 +300,8 @@ export default function PaymentDetailsPage() {
     status: item.status,
   };
 
-  function downloadReceipt() {
-    downloadPaymentReceiptPdf(receiptData);
+  async function downloadReceipt() {
+    await downloadPaymentReceiptPdf(receiptData);
   }
 
   return (
