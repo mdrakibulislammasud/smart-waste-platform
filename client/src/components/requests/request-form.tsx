@@ -360,6 +360,18 @@ export function RequestForm() {
 
   const previousStepRef = useRef(step);
 
+  // Show the confirmation panel from the top after a successful submission.
+  // The user may have submitted from the last step near the bottom of the page.
+  useEffect(() => {
+    if (!success) return;
+
+    const frame = window.requestAnimationFrame(() => {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+
+    return () => window.cancelAnimationFrame(frame);
+  }, [success]);
+
   useEffect(() => {
     if (previousStepRef.current === step) return;
 

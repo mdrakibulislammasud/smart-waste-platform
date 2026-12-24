@@ -28,17 +28,18 @@ export default function NotificationsPage() {
       : item.collectionRequest && typeof item.collectionRequest === "object"
         ? (item.collectionRequest as { _id?: string })._id
         : undefined;
-    if (!requestId) return dashboardHref;
+    if (!requestId) return roleValue === "operator" ? "/operator/requests" : dashboardHref;
 
     const role = isUserRole(roleValue) ? roleValue : "customer";
     if (role === "admin") return `/admin/requests/${requestId}`;
     if (role === "operator") {
       // Assignment notifications should land on the schedule action, not just the read-only summary.
-      return item.type === "REQUEST_APPROVED" ? `/operator/requests/${requestId}#pickup-action` : `/operator/requests/${requestId}`;
+      if (item.type === "PAYMENT_COMPLETED") return `/operator/recycling`;
+      return ["REQUEST_APPROVED", "OPERATOR_ASSIGNED"].includes(item.type) ? `/operator/requests/${requestId}` : `/operator/requests/${requestId}`;
     }
     // Payment-ready notifications take the Customer straight to the payment panel.
     return item.type === "GENERAL" && /final fee|payment/i.test(item.message)
-      ? `/dashboard/requests/${requestId}#payment-action`
+      ? `/dashboard/requests/${requestId}`
       : `/dashboard/requests/${requestId}`;
   };
 

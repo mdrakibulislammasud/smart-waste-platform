@@ -9,10 +9,10 @@ type Role = "admin" | "operator" | "customer";
 const navigation = {
  admin: [
   {href:"/admin/dashboard",label:"Overview",icon:LayoutDashboard},
-  {href:"/admin/dashboard/requests",label:"Collection requests",icon:ClipboardList},
-  {href:"/admin/dashboard/categories",label:"Waste categories",icon:Recycle},
-  {href:"/admin/dashboard/areas",label:"Collection areas",icon:MapPinned},
-  {href:"/admin/dashboard/operators",label:"Operators",icon:UserRoundCog},
+  {href:"/admin/requests",label:"Collection requests",icon:ClipboardList},
+  {href:"/admin/categories",label:"Waste categories",icon:Recycle},
+  {href:"/admin/areas",label:"Collection areas",icon:MapPinned},
+  {href:"/admin/operators",label:"Operators",icon:UserRoundCog},
   {href:"/admin/dashboard/recycling-centers",label:"Recycling centers",icon:Leaf},
   {href:"/admin/dashboard/profile",label:"Profile settings",icon:Settings2},
  ],

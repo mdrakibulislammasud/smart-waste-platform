@@ -98,7 +98,7 @@ const statusClass: Record<string, string> = {
   SCHEDULED: "bg-violet-50 text-violet-700",
   COLLECTED: "bg-cyan-50 text-cyan-700",
   AWAITING_PAYMENT: "bg-amber-50 text-amber-800",
-  NO_PAYMENT_DUE: "bg-sky-50 text-sky-800",
+
   PAID: "bg-green-100 text-green-800",
   COMPLETED: "bg-green-100 text-green-800",
   CANCELLED: "bg-slate-100 text-slate-600",
@@ -153,7 +153,6 @@ export function RequestDetails({ requestId }: { requestId: string }) {
       !currentStatus ||
       [
         "AWAITING_PAYMENT",
-        "NO_PAYMENT_DUE",
         "PAID",
         "COMPLETED",
         "REJECTED",
@@ -186,19 +185,6 @@ export function RequestDetails({ requestId }: { requestId: string }) {
 
     return () => window.clearInterval(timer);
   }, [currentStatus, requestId]);
-
-  useEffect(() => {
-    if (!loading && window.location.hash) {
-      window.requestAnimationFrame(() => {
-        document
-          .getElementById(window.location.hash.slice(1))
-          ?.scrollIntoView({
-            behavior: "smooth",
-            block: "start",
-          });
-      });
-    }
-  }, [loading, currentStatus]);
 
   async function startPayment() {
     setBusy(true);
@@ -284,7 +270,7 @@ export function RequestDetails({ requestId }: { requestId: string }) {
     return (
       <div className="rounded-2xl border bg-white p-12 text-center text-slate-500">
         <Loader2 className="mx-auto mb-2 animate-spin" />
-        Loading request…
+        Loading requestâ€¦
       </div>
     );
   }
@@ -381,7 +367,7 @@ export function RequestDetails({ requestId }: { requestId: string }) {
                     </p>
 
                     <p className="mt-1 text-sm text-slate-500">
-                      Estimated: {waste.estimatedWeight} kg · Unit price:{" "}
+                      Estimated: {waste.estimatedWeight} kg Â· Unit price:{" "}
                       {money(waste.unitPrice)} / kg
                     </p>
 
@@ -395,11 +381,11 @@ export function RequestDetails({ requestId }: { requestId: string }) {
                       waste.processingStatus && (
                         <div className="mt-2 rounded-lg bg-emerald-50/70 p-3 text-xs text-slate-700">
                           <p className="font-semibold text-emerald-800">
-                            Recycling · {waste.processingStatus}
+                            Recycling Â· {waste.processingStatus}
                           </p>
 
                           <p className="mt-1">
-                            Recyclable: {waste.recyclableWeight ?? 0} kg ·
+                            Recyclable: {waste.recyclableWeight ?? 0} kg Â·
                             Non-recyclable: {waste.nonRecyclableWeight ?? 0} kg
                           </p>
 
@@ -408,7 +394,7 @@ export function RequestDetails({ requestId }: { requestId: string }) {
                               <p className="mt-1">
                                 Center: {waste.recyclingCenter.name}
                                 {waste.recyclingCenter.address
-                                  ? ` · ${waste.recyclingCenter.address}`
+                                  ? ` Â· ${waste.recyclingCenter.address}`
                                   : ""}
                               </p>
                             )}
@@ -434,7 +420,7 @@ export function RequestDetails({ requestId }: { requestId: string }) {
                         rel="noreferrer"
                         className="mt-2 inline-block text-xs font-semibold text-emerald-700"
                       >
-                        View uploaded photo ↗
+                        View uploaded photo â†—
                       </a>
                     )}
                   </div>
@@ -446,7 +432,18 @@ export function RequestDetails({ requestId }: { requestId: string }) {
               ))}
             </div>
 
-            <div className="mt-4 flex justify-between border-t pt-4">
+            {item.items.some((w) => w.actualWeight != null) && (
+              <div className="mt-4 flex justify-between border-t pt-4">
+                <span className="font-semibold text-slate-700">
+                  Actual collected weight
+                </span>
+                <span className="font-bold text-slate-900">
+                  {item.items.reduce((sum, w) => sum + Number(w.actualWeight ?? 0), 0).toFixed(2)} kg
+                </span>
+              </div>
+            )}
+
+            <div className="mt-3 flex justify-between border-t pt-4">
               <span className="font-semibold text-slate-700">
                 Estimated collection fee
               </span>
@@ -492,7 +489,7 @@ export function RequestDetails({ requestId }: { requestId: string }) {
                 "en-BD",
                 { dateStyle: "long" }
               )}{" "}
-              · {item.schedule.preferredTimeSlot}
+              Â· {item.schedule.preferredTimeSlot}
             </p>
 
             {item.schedule.confirmedDate && (
@@ -502,7 +499,7 @@ export function RequestDetails({ requestId }: { requestId: string }) {
                   "en-BD",
                   { dateStyle: "long" }
                 )}{" "}
-                · {item.schedule.confirmedTimeSlot}
+                Â· {item.schedule.confirmedTimeSlot}
               </p>
             )}
 
@@ -535,6 +532,29 @@ export function RequestDetails({ requestId }: { requestId: string }) {
                   {item.operator.phone}
                 </p>
               )}
+            </section>
+          )}
+
+          {item.items.some((w) => w.processingStatus === "PROCESSED") && (
+            <section className="rounded-2xl border border-emerald-200 bg-emerald-50/50 p-5">
+              <h2 className="font-bold text-slate-900">Recycling summary</h2>
+              <div className="mt-3 grid grid-cols-2 gap-3 text-sm">
+                <div className="rounded-xl bg-white p-3">
+                  <p className="text-xs text-slate-500">Recyclable</p>
+                  <p className="font-bold text-emerald-800">
+                    {item.items.filter((w) => w.processingStatus === "PROCESSED").reduce((t, w) => t + Number(w.recyclableWeight ?? 0), 0).toFixed(2)} kg
+                  </p>
+                </div>
+                <div className="rounded-xl bg-white p-3">
+                  <p className="text-xs text-slate-500">Non-recyclable</p>
+                  <p className="font-bold text-slate-800">
+                    {item.items.filter((w) => w.processingStatus === "PROCESSED").reduce((t, w) => t + Number(w.nonRecyclableWeight ?? 0), 0).toFixed(2)} kg
+                  </p>
+                </div>
+              </div>
+              <p className="mt-3 text-xs text-slate-500">
+                {item.items.filter((w) => w.processingStatus === "PROCESSED").length} of {item.items.length} categories processed.
+              </p>
             </section>
           )}
 
@@ -617,6 +637,13 @@ export function RequestDetails({ requestId }: { requestId: string }) {
             <h2 className="font-bold text-slate-900">Payment</h2>
 
             <div className="mt-3 flex items-center justify-between">
+              <span className="text-sm text-slate-500">Collection status</span>
+              <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-700">
+                {label(item.status)}
+              </span>
+            </div>
+
+            <div className="mt-3 flex items-center justify-between">
               <span className="text-sm text-slate-500">Payment status</span>
 
               <span
@@ -641,7 +668,7 @@ export function RequestDetails({ requestId }: { requestId: string }) {
               updates automatically while collection is in progress.
             </p>
 
-            {["AWAITING_PAYMENT", "NO_PAYMENT_DUE"].includes(item.status) &&
+            {item.status === "AWAITING_PAYMENT" &&
               item.fees.finalCollectionFee != null && (
                 <div className="mt-4 rounded-xl bg-emerald-50 p-4">
                   <p className="text-xs font-semibold uppercase tracking-wide text-emerald-800">
@@ -665,7 +692,7 @@ export function RequestDetails({ requestId }: { requestId: string }) {
                   className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 py-3 text-sm font-bold text-white hover:bg-emerald-800 disabled:opacity-60"
                 >
                   <CreditCard size={17} />
-                  {busy ? "Preparing secure checkout…" : "Pay now"}
+                  {busy ? "Preparing secure checkoutâ€¦" : "Pay now"}
                 </button>
               )}
 
@@ -680,7 +707,7 @@ export function RequestDetails({ requestId }: { requestId: string }) {
                   className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 py-3 text-sm font-bold text-white hover:bg-emerald-800 disabled:opacity-60"
                 >
                   <CreditCard size={17} />
-                  {busy ? "Preparing secure checkout…" : "Retry payment"}
+                  {busy ? "Preparing secure checkoutâ€¦" : "Retry payment"}
                 </button>
               )}
 
@@ -702,13 +729,6 @@ export function RequestDetails({ requestId }: { requestId: string }) {
                   500,000.00. Please contact the service administrator.
                 </p>
               )}
-
-            {item.status === "NO_PAYMENT_DUE" && (
-              <p className="mt-4 rounded-xl border border-sky-200 bg-sky-50 p-3 text-sm leading-6 text-sky-900">
-                No payment is required for this collection because the final
-                collection fee is BDT 0.00. The request can proceed to recycling.
-              </p>
-            )}
 
             {item.status === "AWAITING_PAYMENT" &&
               item.paymentStatus === "PENDING" && (
@@ -763,7 +783,7 @@ export function RequestDetails({ requestId }: { requestId: string }) {
               href="/dashboard/payments"
               className="mt-3 inline-flex text-sm font-semibold text-emerald-700"
             >
-              View payment history →
+              View payment history â†’
             </Link>
           </section>
 
@@ -787,7 +807,7 @@ export function RequestDetails({ requestId }: { requestId: string }) {
                 onClick={cancelRequest}
                 className="mt-4 w-full rounded-xl border border-red-200 bg-white px-4 py-2.5 text-sm font-bold text-red-700 hover:bg-red-50 disabled:opacity-60"
               >
-                {busy ? "Cancelling…" : "Cancel this request"}
+                {busy ? "Cancellingâ€¦" : "Cancel this request"}
               </button>
             ) : (
               <p className="mt-3 text-xs font-semibold text-amber-800">
