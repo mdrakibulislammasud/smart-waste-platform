@@ -61,7 +61,6 @@ export default function OperatorRequestDetail() {
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
 
-  const currentStatus = item?.status;
 
   const load = useCallback(async () => {
     try {
@@ -110,19 +109,6 @@ export default function OperatorRequestDetail() {
   useEffect(() => {
     void load();
   }, [load]);
-
-  useEffect(() => {
-    if (currentStatus && window.location.hash) {
-      window.requestAnimationFrame(() => {
-        document
-          .getElementById(window.location.hash.slice(1))
-          ?.scrollIntoView({
-            behavior: "smooth",
-            block: "start",
-          });
-      });
-    }
-  }, [currentStatus]);
 
   async function authFetch(url: string, init: RequestInit) {
     const token = await getApiBearerToken();
