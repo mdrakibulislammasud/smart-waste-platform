@@ -1,206 +1,407 @@
-# ♻️ EcoCollect — Smart Waste Collection & Recycling Platform
+# EcoCollect — Smart Waste Collection & Recycling Platform
 
-EcoCollect is a full-stack Smart Waste Collection and Recycling Platform developed for **Assignment 10 (Category 14)**. It provides a shared digital workflow for customers who request waste pickup, operators who collect and process waste, and administrators who manage platform operations.
+EcoCollect is a full-stack waste collection and recycling management platform that connects customers, collection operators, and administrators through a centralized digital workflow.
 
-The platform brings collection requests, operator assignment, pickup scheduling, actual-weight recording, payment, recycling records, notifications, and AI-assisted recycling guidance into one application.
+The platform enables customers to submit waste collection requests, track service progress, review collection charges, and complete payments. Operators manage assigned collections, record actual waste quantities, and submit recycling information. Administrators oversee platform resources, manage service operations, and monitor system activity.
+
+The application is built with a separate Next.js frontend and Express.js backend, supported by MongoDB, Better Auth, and integrated third-party services.
 
 ---
 
 ## Contents
 
-- [Project Overview](#project-overview)
+- [Overview](#overview)
+- [Architecture](#architecture)
 - [User Roles](#user-roles)
-- [Core Features](#core-features)
-- [Collection and Payment Workflow](#collection-and-payment-workflow)
+- [Core Capabilities](#core-capabilities)
+- [Business Workflow](#business-workflow)
 - [Technology Stack](#technology-stack)
-- [Project Structure](#project-structure)
+- [Repository Structure](#repository-structure)
 - [Getting Started](#getting-started)
 - [Environment Configuration](#environment-configuration)
 - [Database and Seed Scripts](#database-and-seed-scripts)
-- [Available Routes](#available-routes)
-- [API Overview](#api-overview)
-- [Quality Checks](#quality-checks)
-- [Security Notes](#security-notes)
-- [Assignment Scope](#assignment-scope)
+- [Frontend Routes](#frontend-routes)
+- [API Reference](#api-reference)
+- [Development Scripts](#development-scripts)
+- [Validation and Testing](#validation-and-testing)
+- [Security Considerations](#security-considerations)
+- [Deployment Considerations](#deployment-considerations)
 - [Author](#author)
 
 ---
 
-## Project Overview
+## Overview
 
-Traditional waste collection can be difficult to coordinate when customers, collection teams, and recycling operations use disconnected processes. EcoCollect provides a centralized platform to make those activities easier to request, manage, and follow.
+Waste collection involves several operational stages, including customer requests, service-area verification, operator assignment, collection scheduling, weight recording, payment processing, and recycling management.
 
-The application uses a separated frontend and backend architecture:
+When these activities are handled independently, tracking operational progress and maintaining consistent records becomes difficult.
 
-- **Frontend:** Next.js application for public pages, authentication, customer experiences, and role-based dashboards.
-- **Backend:** Express.js REST API for collection operations, payment processing, analytics, notifications, AI requests, and profile-related services.
-- **Database:** MongoDB stores application and operational records.
+EcoCollect addresses this problem through a centralized application that connects the complete collection workflow.
+
+### Project Objectives
+
+- Provide customers with a convenient waste collection request system.
+- Allow administrators to manage service areas, categories, operators, and collection requests.
+- Provide operators with tools to manage assigned collections.
+- Calculate collection charges using actual collected quantities.
+- Support online payment processing through SSLCommerz.
+- Maintain recycling and waste-processing records.
+- Provide role-specific dashboards and operational analytics.
+- Support AI-assisted waste-management guidance.
+- Maintain authenticated, role-aware access to application resources.
+
+## Architecture
+
+EcoCollect follows a separated frontend/backend architecture.
+
+| Layer | Responsibility | Implementation |
+|---|---|---|
+| Presentation | Public pages, dashboards, forms, and user interactions | Next.js App Router |
+| Authentication | Registration, login, session management, and OAuth | Better Auth |
+| API | Business operations, validation, and authorization | Express.js REST API |
+| Data persistence | User-related and operational records | MongoDB and Mongoose |
+| Payment integration | Checkout initialization and payment verification | SSLCommerz |
+| AI integration | Waste-management and recycling assistance | Google Gemini |
+| Media storage | Supported image uploads | Cloudinary |
+
+The frontend communicates with the Express API for the platform's core business operations. Better Auth handles authentication through the Next.js application, while the Express backend verifies authenticated requests using JWT verification.
+
+The application also contains Next.js Route Handlers for authentication and selected frontend-side operations.
+
+### Architectural Boundaries
+
+- Frontend components handle presentation and user interaction.
+- Next.js Route Handlers handle selected frontend-side server operations.
+- Express route handlers expose the main business API.
+- Middleware enforces authentication and role-based access.
+- Service modules encapsulate shared business workflow logic.
+- Mongoose models define and persist application records.
+
+---
 
 ## User Roles
 
-The application supports exactly three roles, as required by the assignment.
+The application supports three primary roles.
 
-| Role | Main responsibility | Dashboard route |
+| Role | Responsibilities | Dashboard |
 |---|---|---|
-| **Customer** | Request waste collection, track requests, review fees, make payments, and view recycling information. | `/dashboard` |
-| **Operator** | Manage assigned pickups, schedule collection, record actual weights, and submit recycling results. | `/operator/dashboard` |
-| **Admin** | Manage platform resources, review requests, assign operators, and monitor operations. | `/admin/dashboard` |
-
-Public registration is intended for Customer accounts. Operator accounts are created by an Admin, while initial Admin setup is handled through the dedicated seed script. Users must not be able to promote themselves to another role.
-
-## Core Features
-
-### Public Website
-
-- Responsive navigation with authentication-aware links and role-based dashboard access.
-- Home page introducing the platform, collection services, and recycling awareness.
-- Services page and dynamically loaded waste categories.
-- Category information including descriptions, accepted examples, images, and configured price per kilogram where available.
-- Footer with navigation, contact, and policy links.
+| Customer | Submit collection requests, monitor progress, review charges, make payments, and manage personal information. | `/dashboard` |
+| Operator | Manage assigned requests, schedule pickups, record collected weights, and submit recycling information. | `/operator/dashboard` |
+| Admin | Manage platform resources, review requests, assign operators, and monitor operational activity. | `/admin/dashboard` |
 
 ### Customer
 
-- Email/password authentication and Google sign-in configuration.
-- Customer dashboard with request and collection summaries.
-- Multi-category waste pickup request form with estimated weights and pickup details.
-- Estimated fee review based on the configured category prices.
-- Personal collection request list, search/filter controls, request details, and status timeline.
-- Cancellation of eligible requests before collection begins.
-- Payment history and transaction details.
-- Profile management and in-app notifications.
+Customers can:
+
+- Register and authenticate using supported authentication methods.
+- Submit waste collection requests containing multiple waste categories.
+- Provide pickup information and estimated waste quantities.
+- Review estimated collection charges.
+- Track request status and collection progress.
+- View request details and collection information.
+- Cancel eligible requests.
+- Access payment history and transaction details.
+- Update profile information and avatar.
+- Receive in-app notifications.
 
 ### Operator
 
-- Operator dashboard and assigned-request view.
-- Access limited to requests assigned to the signed-in Operator.
-- Pickup schedule confirmation.
-- Recording of actual collected weight by waste category, optional collection proof, and notes.
-- Backend final-fee calculation using actual weight and the saved category price.
-- Recycling records for recyclable and non-recyclable quantities, with optional recycling-center selection.
+Operators can:
+
+- Access their assigned collection requests.
+- Review customer and pickup information.
+- Confirm collection schedules.
+- Record actual collected quantities by waste category.
+- Submit collection proof images where supported.
+- Add collection-related information.
+- Update recycling and processing records.
+- Select an available recycling center where applicable.
+- Complete eligible collection workflows.
+
+Operator access is restricted to the requests assigned to the authenticated Operator.
 
 ### Admin
 
-- Admin dashboard with operational summaries and analytics views.
-- Waste category management, including category information, pricing, images, and active status.
-- Operator account management and activation controls.
-- Collection service-area management.
-- Collection request review, approval/rejection, operator assignment, and reassignment where permitted.
-- Recycling-center management interface.
+Administrators can:
 
-### Payments, AI, Media, and Notifications
+- View operational summaries and analytics.
+- Review and manage collection requests.
+- Approve or reject eligible requests.
+- Assign and reassign Operators.
+- Create and manage waste categories.
+- Configure category pricing and information.
+- Manage service areas.
+- Create, update, activate, and deactivate Operator accounts.
+- Manage recycling centers.
+- Review Operator details and performance information.
 
-- **Payments:** SSLCommerz integration configuration with sandbox mode supported through environment variables. Payment sessions and verification are handled by the backend.
-- **AI assistant:** Chat interface and server-side Gemini API configuration for waste-management and recycling guidance.
-- **Media:** Cloudinary configuration for supported image-upload workflows.
-- **Notifications:** User-specific in-app notifications with read-state support.
-- **Analytics:** Dashboard chart components and backend analytics routes.
+---
 
-> Third-party services require valid credentials and correct provider-side configuration. Their presence in the codebase does not mean a production account or live deployment has already been configured.
+## Core Capabilities
 
-## Collection and Payment Workflow
+### Public Website
 
-The main business workflow follows the assignment's request and payment lifecycle:
+- Responsive public-facing homepage.
+- Navigation with authentication-aware links.
+- Role-aware dashboard navigation.
+- Services and waste-category pages.
+- Category descriptions, accepted examples, images, and configured pricing.
+- About, privacy policy, and terms pages.
+- Configurable support contact information and social links.
+
+### Collection Request Management
+
+- Multi-category collection requests.
+- Estimated quantity input.
+- Pickup and service-area information.
+- Category availability and pricing validation.
+- Request ownership enforcement.
+- Request status tracking.
+- Eligible cancellation handling.
+- Request details and status history presentation.
+
+### Operator Collection Management
+
+- Assigned-request listing.
+- Pickup scheduling.
+- Actual-weight recording.
+- Collection proof image upload.
+- Recycling information management.
+- Collection completion validation.
+
+### Payment Processing
+
+- SSLCommerz checkout integration.
+- Payment initialization through the backend.
+- Gateway callback handling.
+- Payment verification.
+- Payment history and transaction details.
+- Protection against stale payment callback updates.
+- Server-side payment status management.
+
+Payment status is determined by backend verification rather than frontend navigation or success-page display.
+
+### Recycling Management
+
+- Per-category recycling records.
+- Recyclable and non-recyclable weight recording.
+- Recycling-center association where applicable.
+- Weight-balance validation.
+- Processing-state tracking.
+- Collection completion validation.
+
+### AI Assistant
+
+- Chat interface for waste-management guidance.
+- Server-side Gemini API integration.
+- Backend request handling and rate limiting.
+
+### Notifications
+
+- User-specific notifications.
+- Notification listing.
+- Individual read-state updates.
+- Mark-all-as-read operation.
+
+### Analytics
+
+- Admin operational analytics.
+- Customer activity summaries.
+- Operator collection summaries.
+- Dashboard charts and recent request information.
+
+### Media Management
+
+- Cloudinary-backed media storage.
+- Supported image-upload workflows.
+- Server-side file validation.
+- Upload configuration checks.
+
+> External integrations require valid provider credentials and correct environment configuration. Their implementation in the repository does not establish that production credentials or live provider accounts are configured.
+
+---
+
+## Business Workflow
+
+The main collection lifecycle is represented by the following request states:
 
 ```text
-Customer submits request
-        │
-        ▼
-     REQUESTED
-        │ Admin reviews and assigns an Operator
-        ▼
-     APPROVED
-        │ Operator confirms pickup date/time
-        ▼
-     SCHEDULED
-        │ Operator records actual collected weights
-        ▼
-     COLLECTED
-        │ Backend calculates the final fee
-        ▼
-  AWAITING_PAYMENT
-        │ Customer pays; backend verifies gateway result
-        ▼
-       PAID
-        │ Operator records recycling results for all categories
-        ▼
-    COMPLETED
+Customer submits a collection request
+                 |
+                 v
+             REQUESTED
+                 |
+          Admin review
+                 |
+                 v
+              APPROVED
+                 |
+        Operator schedules pickup
+                 |
+                 v
+             SCHEDULED
+                 |
+       Operator records actual weight
+                 |
+                 v
+             COLLECTED
+                 |
+       Backend calculates final fee
+                 |
+                 v
+          AWAITING_PAYMENT
+                 |
+       Customer completes payment
+                 |
+       Backend verifies transaction
+                 |
+                 v
+                PAID
+                 |
+       Operator records recycling data
+                 |
+                 v
+             COMPLETED
 ```
 
-Alternative request outcomes include `REJECTED` and `CANCELLED`. Payment status is tracked separately from request status using `UNPAID`, `PENDING`, `PAID`, and `FAILED`.
+Alternative terminal outcomes include:
 
-**Final fee calculation:**
+- `REJECTED`
+- `CANCELLED`
 
-`Final Fee = Σ (Actual Collected Weight × Saved Price per KG)`
+### Request Statuses
 
-The saved unit price is retained with the request so a later category-price update does not retroactively change the price used for an existing request. Recycling validation follows the assignment rule:
+| Status | Description |
+|---|---|
+| `REQUESTED` | A customer has submitted a collection request. |
+| `APPROVED` | An administrator has approved the request. |
+| `REJECTED` | The request has been rejected. |
+| `SCHEDULED` | Collection has been scheduled by an Operator. |
+| `COLLECTED` | Actual collection information has been recorded. |
+| `AWAITING_PAYMENT` | The request is waiting for payment. |
+| `PAID` | Payment has been verified successfully. |
+| `COMPLETED` | The collection and recycling workflow is complete. |
+| `CANCELLED` | The request has been cancelled. |
 
-`Recyclable Weight + Non-Recyclable Weight = Actual Collected Weight`
+### Payment Statuses
+
+| Status | Description |
+|---|---|
+| `UNPAID` | No successful payment has been recorded. |
+| `PENDING` | A payment transaction is awaiting confirmation. |
+| `PAID` | The payment has been successfully verified. |
+| `FAILED` | The payment attempt failed. |
+
+Request status and payment status are separate domain concepts. A request transition must not be interpreted as proof of a successful payment.
+
+### Collection Fee Calculation
+
+The backend calculates the final collection fee using the actual collected quantity and the saved unit price.
+
+```text
+Final Fee = Σ (Actual Collected Weight × Saved Price per KG)
+```
+
+The unit price saved with the request is used for the final calculation. Later category-price changes should not retroactively alter an existing request's saved pricing information.
+
+### Recycling Weight Validation
+
+For each applicable waste category:
+
+```text
+Recyclable Weight + Non-Recyclable Weight
+                  =
+          Actual Collected Weight
+```
+
+The backend validates the relevant quantities and processing state before allowing the collection workflow to be completed.
+
+---
 
 ## Technology Stack
 
 | Layer | Technologies |
 |---|---|
-| Frontend framework | Next.js 15 (App Router), React 19 |
+| Frontend framework | Next.js 15, App Router |
+| UI library | React 19 |
 | Language | TypeScript |
-| Styling and UI | Tailwind CSS, Radix UI primitives, reusable UI components |
-| Animation and interaction | Framer Motion, Lenis |
+| Styling | Tailwind CSS |
+| UI primitives | Radix UI |
+| Animation | Framer Motion |
+| Smooth scrolling | Lenis |
 | Charts | Recharts |
-| Backend | Node.js, Express.js 4, TypeScript |
-| Database | MongoDB, Mongoose; MongoDB adapter for Better Auth |
-| Authentication | Better Auth, JWT verification with `jose`, role-based access control |
-| Payment | SSLCommerz |
-| AI | Google Gemini API |
+| Backend runtime | Node.js |
+| Backend framework | Express.js 4 |
+| Database | MongoDB |
+| ODM | Mongoose |
+| Authentication | Better Auth |
+| JWT verification | `jose` |
+| Validation | Zod |
+| Payment gateway | SSLCommerz |
+| AI provider | Google Gemini |
 | Image hosting | Cloudinary |
-| Validation and security | Zod, Helmet, CORS, Multer/file-type validation |
+| Security middleware | Helmet, CORS |
+| File handling | Multer, file-type |
 | Package manager | npm |
-| Version control | Git and GitHub |
+| Version control | Git |
 
 ---
 
-## Project Structure
+## Repository Structure
 
 ```text
 smart-waste-platform/
-├── client/                         # Next.js frontend and Better Auth setup
-│   ├── public/                     # Static images and assets
-│   ├── scripts/                    # Admin, demo, and category seed scripts
+│
+├── client/
+│   ├── public/
+│   ├── scripts/
+│   │   ├── seed-admin.ts
+│   │   └── seed-demo.ts
+│   │
 │   ├── src/
-│   │   ├── app/                    # App Router pages and route handlers
-│   │   │   ├── admin/              # Admin pages and dashboard
-│   │   │   ├── dashboard/          # Customer dashboard
-│   │   │   ├── operator/           # Operator dashboard and workflows
-│   │   │   ├── api/                # Next.js API route handlers
-│   │   │   ├── chat/               # AI assistant interface
-│   │   │   ├── notifications/      # Notifications page
-│   │   │   ├── services/           # Public services page
-│   │   │   └── waste-categories/   # Public category page
-│   │   ├── components/             # Shared and role-specific UI components
-│   │   ├── lib/                    # Auth, API, database, and shared utilities
-│   │   └── types/                  # Shared frontend types
-│   ├── .env.example                # Frontend environment template
+│   │   ├── app/
+│   │   │   ├── admin/
+│   │   │   ├── api/
+│   │   │   ├── auth/
+│   │   │   ├── dashboard/
+│   │   │   ├── operator/
+│   │   │   ├── about/
+│   │   │   ├── chat/
+│   │   │   ├── notifications/
+│   │   │   ├── services/
+│   │   │   └── waste-categories/
+│   │   │
+│   │   ├── components/
+│   │   ├── lib/
+│   │   └── types/
+│   │
+│   ├── .env.example
 │   ├── package.json
 │   └── next.config.ts
 │
-├── server/                         # Express REST API
-│   ├── scripts/                    # Bangladesh service-area seed script
+├── server/
+│   ├── scripts/
+│   │   └── seed-bangladesh-areas.ts
+│   │
 │   ├── src/
-│   │   ├── config/                 # Database and Cloudinary configuration
-│   │   ├── constants/              # Request/payment status constants
-│   │   ├── middleware/             # Authentication and authorization
-│   │   ├── models/                 # Mongoose data models
-│   │   ├── routes/                 # Admin, request, operator, payment,
-│   │   │                           # analytics, AI, notification, and profile APIs
-│   │   ├── services/               # Business workflow services
-│   │   └── server.ts               # Express application entry point
-│   ├── .env.example                # Backend environment template
+│   │   ├── config/
+│   │   ├── constants/
+│   │   ├── middleware/
+│   │   ├── models/
+│   │   ├── routes/
+│   │   ├── services/
+│   │   ├── types/
+│   │   └── server.ts
+│   │
+│   ├── .env.example
 │   └── package.json
 │
 ├── .gitignore
-├── ASSIGNMENT_COMPLIANCE_NOTES.md
-├── ASSIGNMENT_FIXES_APPLIED.md
-├── FIXES_APPLIED.md
-└── README.md
+├── README.md
+└── FIXES_APPLIED.md
 ```
+
+The structure above highlights the principal application directories. Individual implementation files are maintained within their respective modules.
 
 ---
 
@@ -208,261 +409,496 @@ smart-waste-platform/
 
 ### Prerequisites
 
-Install the following before running the project:
+Install the following tools before running the application:
 
-- Node.js (use a current LTS release compatible with the dependencies)
-- npm
-- MongoDB local instance or MongoDB Atlas database
-- Git
-- Provider accounts/credentials for Google OAuth, SSLCommerz, Gemini, and Cloudinary when using those integrations
+- Node.js LTS compatible with the project dependencies.
+- npm.
+- Git.
+- MongoDB local instance or MongoDB Atlas database.
+- Provider credentials for the integrations you intend to use:
+  - Google OAuth
+  - SSLCommerz
+  - Google Gemini
+  - Cloudinary
 
-### 1. Clone the repository
+### 1. Clone the Repository
 
 ```bash
 git clone https://github.com/mdrakibulislammasud/smart-waste-platform.git
+
 cd smart-waste-platform
 ```
 
-### 2. Install frontend dependencies
+### 2. Install Frontend Dependencies
 
 ```bash
 cd client
-npm install
+
+npm ci
 ```
 
-### 3. Create the frontend environment file
+### 3. Configure the Frontend Environment
 
-Copy the example file:
+Create the frontend environment file.
 
-```bash
-# macOS / Linux
-cp .env.example .env.local
-```
+Windows PowerShell:
 
 ```powershell
-# Windows PowerShell
 Copy-Item .env.example .env.local
 ```
 
-Open `client/.env.local` and set the values described in [Environment Configuration](#environment-configuration).
+macOS/Linux:
 
-### 4. Install backend dependencies
+```bash
+cp .env.example .env.local
+```
 
-Open a second terminal from the project root:
+Configure the required values in `client/.env.local`.
+
+### 4. Install Backend Dependencies
+
+Open a separate terminal from the repository root.
 
 ```bash
 cd server
-npm install
+
+npm ci
 ```
 
-### 5. Create the backend environment file
+### 5. Configure the Backend Environment
 
-```bash
-# macOS / Linux
-cp .env.example .env
-```
+Windows PowerShell:
 
 ```powershell
-# Windows PowerShell
 Copy-Item .env.example .env
 ```
 
-Configure `server/.env`. The `MONGODB_URI`, `BETTER_AUTH_URL`, `CLIENT_URL`, and `INTERNAL_API_SECRET` values must be consistent with the frontend configuration where noted below.
+macOS/Linux:
 
-### 6. Run the application
+```bash
+cp .env.example .env
+```
 
-Start the backend in the `server` terminal:
+Configure the required values in `server/.env`.
+
+Ensure that shared configuration values match between the frontend and backend.
+
+### 6. Start the Backend
+
+From the `server` directory:
 
 ```bash
 npm run dev
 ```
 
-The local Express API listens at:
+The default local API address is:
 
-- API root: `http://localhost:5000/`
-- Health check: `http://localhost:5000/health`
+```text
+http://localhost:5000
+```
 
-Start the frontend in a separate terminal:
+Health endpoint:
+
+```text
+http://localhost:5000/health
+```
+
+### 7. Start the Frontend
+
+From the `client` directory in a separate terminal:
 
 ```bash
-cd client
 npm run dev
 ```
 
-Open the application at `http://localhost:3000`.
+Open:
+
+```text
+http://localhost:3000
+```
 
 ---
 
 ## Environment Configuration
 
-Both environment templates are included in the repository. Use them as the source of truth for variable names.
+The `.env.example` files are the authoritative reference for environment variable names.
 
-### `client/.env.local`
+Do not rename variables or introduce additional configuration without updating the corresponding application code and environment template.
 
-| Variable | Purpose |
-|---|---|
-| `BETTER_AUTH_URL` | Base URL used by Better Auth. For local development: `http://localhost:3000`. |
-| `NEXT_PUBLIC_BETTER_AUTH_URL` | Browser-visible Better Auth URL; keep it aligned with `BETTER_AUTH_URL`. |
-| `BETTER_AUTH_SECRET` | Strong secret used by Better Auth. Use a unique secret with at least 32 characters. |
-| `MONGODB_URI` | MongoDB connection string used by the frontend-side auth/database setup. |
-| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Google OAuth credentials. |
-| `ADMIN_NAME` / `ADMIN_EMAIL` / `ADMIN_PASSWORD` | Initial Admin seed details. Use a strong password of at least 12 characters. |
-| `INTERNAL_API_SECRET` | Shared secret; must match the backend value. |
-| `API_BASE_URL` | Server-side Express API base URL. Local value: `http://localhost:5000/api`. |
-| `NEXT_PUBLIC_API_URL` | Browser-facing Express API base URL. Local value: `http://localhost:5000/api`. |
-| `DEMO_ADMIN_EMAIL` / `DEMO_ADMIN_PASSWORD` | Optional demo Admin account configuration. |
-| `DEMO_OPERATOR_EMAIL` / `DEMO_OPERATOR_PASSWORD` | Optional demo Operator account configuration. |
-| `DEMO_CUSTOMER_EMAIL` / `DEMO_CUSTOMER_PASSWORD` | Optional demo Customer account configuration. |
-| `NEXT_PUBLIC_SUPPORT_EMAIL` / `NEXT_PUBLIC_SUPPORT_PHONE` | Optional public contact details shown by the website. |
-
-### `server/.env`
+### Frontend — `client/.env.local`
 
 | Variable | Purpose |
 |---|---|
-| `NODE_ENV` | Runtime environment, for example `development` or `production`. |
-| `PORT` | Express port. Local default: `5000`. |
-| `CLIENT_URL` | Allowed frontend origin for CORS. Local value: `http://localhost:3000`. |
-| `MONGODB_URI` | MongoDB connection string. Use the same database for the application. |
-| `BETTER_AUTH_URL` | Must match the frontend `BETTER_AUTH_URL`. |
-| `PAYMENT_PROVIDER` | Payment provider setting; this project is configured for `sslcommerz`. |
-| `SSLCOMMERZ_STORE_ID` / `SSLCOMMERZ_STORE_PASSWORD` | SSLCommerz credentials. |
-| `SSLCOMMERZ_IS_LIVE` | Keep `false` for sandbox testing. Only enable live mode with approved production credentials and configuration. |
-| `API_PUBLIC_URL` | Public HTTPS backend URL used for payment callbacks/IPN in deployment. Replace the example value before deployment. |
-| `CLOUDINARY_CLOUD_NAME` / `CLOUDINARY_API_KEY` / `CLOUDINARY_API_SECRET` | Cloudinary credentials for media uploads. |
-| `GEMINI_API_KEY` | Gemini API key for the AI assistant. |
-| `GEMINI_MODEL` | Gemini model identifier; the example template uses `gemini-2.5-flash`. |
-| `CLIENT_APP_URL` | Frontend URL used by backend flows. Local value: `http://localhost:3000`. |
-| `INTERNAL_API_SECRET` | Must match `client/.env.local` exactly. |
+| `BETTER_AUTH_URL` | Better Auth base URL. |
+| `NEXT_PUBLIC_BETTER_AUTH_URL` | Browser-accessible Better Auth URL. |
+| `BETTER_AUTH_SECRET` | Secret used by Better Auth. |
+| `MONGODB_URI` | MongoDB connection string for frontend-side authentication/database operations. |
+| `GOOGLE_CLIENT_ID` | Google OAuth client ID. |
+| `GOOGLE_CLIENT_SECRET` | Google OAuth client secret. |
+| `ADMIN_NAME` | Initial Admin account name. |
+| `ADMIN_EMAIL` | Initial Admin account email. |
+| `ADMIN_PHONE` | Initial Admin account phone number. |
+| `ADMIN_PASSWORD` | Initial Admin account password. |
+| `INTERNAL_API_SECRET` | Shared secret for protected internal frontend/backend operations. |
+| `API_BASE_URL` | Server-side Express API base URL. |
+| `NEXT_PUBLIC_API_URL` | Browser-accessible Express API base URL. |
+| `DEMO_ADMIN_EMAIL` | Optional demo Admin email. |
+| `DEMO_ADMIN_PHONE` | Optional demo Admin phone number. |
+| `DEMO_ADMIN_PASSWORD` | Optional demo Admin password. |
+| `DEMO_OPERATOR_EMAIL` | Optional demo Operator email. |
+| `DEMO_OPERATOR_PHONE` | Optional demo Operator phone number. |
+| `DEMO_OPERATOR_PASSWORD` | Optional demo Operator password. |
+| `DEMO_CUSTOMER_EMAIL` | Optional demo Customer email. |
+| `DEMO_CUSTOMER_PHONE` | Optional demo Customer phone number. |
+| `DEMO_CUSTOMER_PASSWORD` | Optional demo Customer password. |
+| `NEXT_PUBLIC_SUPPORT_EMAIL` | Optional public support email. |
+| `NEXT_PUBLIC_SUPPORT_PHONE` | Optional public support phone. |
+| `NEXT_PUBLIC_FACEBOOK_URL` | Optional Facebook URL. |
+| `NEXT_PUBLIC_INSTAGRAM_URL` | Optional Instagram URL. |
+| `NEXT_PUBLIC_LINKEDIN_URL` | Optional LinkedIn URL. |
+| `NEXT_PUBLIC_YOUTUBE_URL` | Optional YouTube URL. |
 
-**Important:** Do not commit `.env`, `.env.local`, passwords, API keys, OAuth secrets, database credentials, or payment credentials. Keep the example files populated only with placeholders.
+### Backend — `server/.env`
+
+| Variable | Purpose |
+|---|---|
+| `NODE_ENV` | Runtime environment. |
+| `PORT` | Express server port. Defaults to `5000`. |
+| `CLIENT_URL` | Frontend origin allowed by CORS. |
+| `MONGODB_URI` | MongoDB connection string. |
+| `BETTER_AUTH_URL` | Better Auth issuer/base URL used for JWT verification. |
+| `PAYMENT_PROVIDER` | Payment provider configuration. |
+| `SSLCOMMERZ_STORE_ID` | SSLCommerz merchant store ID. |
+| `SSLCOMMERZ_STORE_PASSWORD` | SSLCommerz merchant password. |
+| `SSLCOMMERZ_IS_LIVE` | Selects live or sandbox provider mode. |
+| `API_PUBLIC_URL` | Public backend URL used for payment callbacks. |
+| `CLOUDINARY_CLOUD_NAME` | Cloudinary cloud name. |
+| `CLOUDINARY_API_KEY` | Cloudinary API key. |
+| `CLOUDINARY_API_SECRET` | Cloudinary API secret. |
+| `GEMINI_API_KEY` | Google Gemini API key. |
+| `GEMINI_MODEL` | Gemini model identifier. |
+| `CLIENT_APP_URL` | Frontend application URL used by backend flows. |
+| `INTERNAL_API_SECRET` | Shared internal API secret. |
+
+### Local Development Configuration
+
+Typical local URLs:
+
+```text
+Frontend:
+http://localhost:3000
+
+Express API:
+http://localhost:5000
+
+Express API base:
+http://localhost:5000/api
+```
+
+Important configuration relationships:
+
+- `CLIENT_URL` must match the frontend origin.
+- `CLIENT_APP_URL` must point to the frontend application.
+- `BETTER_AUTH_URL` must match the configured authentication base URL.
+- `INTERNAL_API_SECRET` must match in both application environments.
+- `NEXT_PUBLIC_API_URL` and `API_BASE_URL` must point to the intended Express API base.
+- `API_PUBLIC_URL` must be a publicly reachable HTTPS URL when deployed payment callbacks require it.
+
+Never commit real secrets, passwords, tokens, or database credentials.
 
 ---
 
 ## Database and Seed Scripts
 
-Run seed scripts only after configuring the appropriate environment file and confirming that the target database is correct.
+EcoCollect uses MongoDB for authentication-related and operational data.
 
-### Create the initial Admin account
+Seed scripts are provided for initial account setup and selected development data.
 
-From the `client` directory, set `ADMIN_NAME`, `ADMIN_EMAIL`, and `ADMIN_PASSWORD` in `.env.local`, then run:
+### Initial Admin Account
+
+From the `client` directory:
+
+1. Configure `ADMIN_NAME`.
+2. Configure `ADMIN_EMAIL`.
+3. Configure `ADMIN_PHONE`.
+4. Configure `ADMIN_PASSWORD`.
+
+Run:
 
 ```bash
 npm run seed:admin
 ```
 
-The script creates the account if it does not already exist and assigns the Admin role to that account. Protect the seed credentials and do not expose them publicly.
+Use a secure password and protect the initial Admin credentials.
 
-### Create demo accounts and sample data (optional)
+### Demo Data
 
-From the `client` directory, configure the `DEMO_*` variables and run:
+Demo data is optional.
+
+Configure the relevant `DEMO_*` variables in the frontend environment file.
+
+Run from `client`:
 
 ```bash
 npm run seed:demo
 ```
 
-The script prepares Admin, Operator, and Customer demo accounts and sample records for a Dhanmondi service area, a Plastic Bottles category, a scheduled request, and role-specific notifications. Existing accounts are reused only when their roles match the expected roles; the script does not reset existing passwords.
+Review the seed script before using it against a database containing real operational data.
 
-### Seed Bangladesh service areas (optional)
+### Bangladesh Service Areas
 
-From the `server` directory, run:
+From the `server` directory:
 
 ```bash
 npm run seed:bangladesh-areas
 ```
 
-This script creates missing district service-area records for Bangladesh and preserves existing records and their active/inactive status. Review the service areas in the Admin interface before accepting customer requests.
+This script prepares service-area records for the application. Review the resulting records in the Admin interface before making them available to customers.
 
 ---
 
-## Available Routes
+## Frontend Routes
 
-### Public and shared routes
+The following routes are present in the current Next.js App Router source.
 
-| Route | Description |
+### Public and Shared Routes
+
+| Route | Purpose |
 |---|---|
 | `/` | Public homepage |
-| `/services` | Services overview |
-| `/waste-categories` | Active waste categories |
-| `/sign-in` | Sign-in page |
+| `/about` | About EcoCollect |
+| `/services` | Service overview |
+| `/waste-categories` | Waste-category information |
+| `/sign-in` | User sign-in |
 | `/sign-up` | Customer registration |
+| `/auth/redirect` | Authentication redirect handling |
 | `/chat` | AI assistant interface |
-| `/notifications` | Signed-in user's notifications |
+| `/notifications` | User notifications |
 | `/privacy-policy` | Privacy policy |
 | `/terms` | Terms and conditions |
+| `/forbidden` | Forbidden access page |
+| `/unauthorized` | Unauthorized access page |
 
-### Customer routes
+### Customer Routes
 
-| Route | Description |
+| Route | Purpose |
 |---|---|
-| `/dashboard` | Customer dashboard overview |
-| `/dashboard/request-pickup` | Create a waste collection request |
-| `/dashboard/requests` | Customer's collection requests |
+| `/dashboard` | Customer dashboard |
+| `/dashboard/request-pickup` | Submit a collection request |
+| `/dashboard/requests` | Customer request listing |
 | `/dashboard/requests/[id]` | Collection request details |
 | `/dashboard/payments` | Payment history |
 | `/dashboard/payments/[id]` | Payment details |
 | `/dashboard/profile` | Customer profile |
 
-### Operator routes
+### Operator Routes
 
-| Route | Description |
+| Route | Purpose |
 |---|---|
-| `/operator/dashboard` | Operator dashboard overview |
-| `/operator/requests` | Assigned collection requests |
-| `/operator/requests/[id]` | Assigned request details and collection workflow |
-| `/operator/recycling` | Recycling and processing records |
+| `/operator/dashboard` | Operator dashboard |
+| `/operator/requests` | Assigned request listing |
+| `/operator/requests/[id]` | Assigned request details |
+| `/operator/dashboard/requests/[id]` | Operator dashboard request details |
 | `/operator/dashboard/profile` | Operator profile |
+| `/operator/recycling` | Recycling management |
 
-### Admin routes
+### Admin Routes
 
-| Route | Description |
+| Route | Purpose |
 |---|---|
-| `/admin/dashboard` | Admin dashboard overview |
+| `/admin/dashboard` | Admin dashboard |
 | `/admin/dashboard/requests` | Request management |
-| `/admin/dashboard/categories` | Waste category management |
-| `/admin/dashboard/operators` | Operator management |
+| `/admin/dashboard/categories` | Category management |
 | `/admin/dashboard/areas` | Service-area management |
+| `/admin/dashboard/operators` | Operator management |
+| `/admin/dashboard/operators/[id]` | Operator details and performance |
 | `/admin/dashboard/recycling-centers` | Recycling-center management |
 | `/admin/dashboard/profile` | Admin profile |
-| `/admin/requests/[id]` | Admin request details |
+| `/admin/areas` | Service-area management entry point |
+| `/admin/categories` | Category management entry point |
+| `/admin/operators` | Operator management entry point |
+| `/admin/operators/[id]` | Operator details |
+| `/admin/requests` | Request management entry point |
+| `/admin/requests/[id]` | Request details |
 
 ---
 
-## API Overview
+## API Reference
 
-The Express application runs on port `5000` by default. Its root endpoint returns API information, and `/health` provides a health response.
+The Express API is mounted through `server/src/server.ts`.
 
-| API base path | Responsibility |
+### Base Endpoints
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| `GET` | `/` | API information |
+| `GET` | `/health` | Health check |
+| `GET` | `/api/categories` | Active waste categories |
+
+### Collection Requests
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| `GET` | `/api/requests/areas` | Retrieve available service areas |
+| `POST` | `/api/requests/images` | Upload request images |
+| `POST` | `/api/requests` | Create a collection request |
+| `GET` | `/api/requests` | List customer requests |
+| `GET` | `/api/requests/:id` | Retrieve request details |
+| `PATCH` | `/api/requests/:id/cancel` | Cancel an eligible request |
+
+### Admin Operations
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| `GET` | `/api/admin/requests` | List collection requests |
+| `GET` | `/api/admin/requests/:id` | Retrieve request details |
+| `PATCH` | `/api/admin/requests/:id/cancel` | Cancel an eligible request |
+| `POST` | `/api/admin/requests/:id/approve` | Approve a request |
+| `PATCH` | `/api/admin/requests/:id/reject` | Reject a request |
+| `PATCH` | `/api/admin/requests/:id/reassign` | Reassign an Operator |
+| `GET` | `/api/admin/categories` | List categories |
+| `POST` | `/api/admin/categories` | Create a category |
+| `PATCH` | `/api/admin/categories/:id` | Update a category |
+| `DELETE` | `/api/admin/categories/:id` | Delete or deactivate a category |
+| `GET` | `/api/admin/areas` | List service areas |
+| `POST` | `/api/admin/areas` | Create a service area |
+| `PATCH` | `/api/admin/areas/:id` | Update a service area |
+| `DELETE` | `/api/admin/areas/:id` | Delete or deactivate a service area |
+| `GET` | `/api/admin/recycling-centers` | List recycling centers |
+| `POST` | `/api/admin/recycling-centers` | Create a recycling center |
+| `PATCH` | `/api/admin/recycling-centers/:id` | Update a recycling center |
+| `DELETE` | `/api/admin/recycling-centers/:id` | Delete a recycling center |
+| `GET` | `/api/admin/operators` | List Operators |
+| `POST` | `/api/admin/operators` | Create an Operator |
+| `PATCH` | `/api/admin/operators/:id` | Update an Operator |
+| `DELETE` | `/api/admin/operators/:id` | Delete or deactivate an Operator |
+| `GET` | `/api/admin/operators/:id/details` | Retrieve Operator details and performance |
+
+### Operator Operations
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| `GET` | `/api/operator/requests` | List assigned requests |
+| `GET` | `/api/operator/requests/:id` | Retrieve assigned request details |
+| `PATCH` | `/api/operator/requests/:id/schedule` | Schedule a collection |
+| `POST` | `/api/operator/requests/:id/collect` | Record collected quantities |
+| `GET` | `/api/operator/recycling` | List recycling records |
+| `PATCH` | `/api/operator/requests/:id/recycling/:itemId` | Update recycling information |
+| `POST` | `/api/operator/requests/:id/complete` | Complete an eligible request |
+| `POST` | `/api/operator/requests/:id/proof-image` | Upload collection proof |
+
+### Payment Operations
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| `POST` | `/api/payments/checkout/:requestId` | Initialize checkout |
+| `GET` | `/api/payments` | List payment records |
+| `GET` | `/api/payments/:id` | Retrieve payment details |
+| `POST` | `/api/payments/:id/verify` | Verify a payment |
+| `POST` | `/api/payments/:id/cancel` | Cancel an eligible payment |
+
+### Payment Gateway Callbacks
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| `POST` | `/api/payments/callback/success` | Process successful payment callback |
+| `POST` | `/api/payments/callback/ipn` | Process gateway IPN notification |
+| `POST` | `/api/payments/callback/fail` | Process failed payment callback |
+| `POST` | `/api/payments/callback/cancel` | Process cancelled payment callback |
+
+### Analytics
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| `GET` | `/api/analytics/admin` | Admin analytics |
+| `GET` | `/api/analytics/customer` | Customer analytics |
+| `GET` | `/api/analytics/operator` | Operator analytics |
+
+### AI Assistant
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| `POST` | `/api/ai/chat` | Submit an AI chat message |
+
+### Notifications
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| `GET` | `/api/notifications` | Retrieve notifications |
+| `PATCH` | `/api/notifications/read-all` | Mark all notifications as read |
+| `PATCH` | `/api/notifications/:id/read` | Mark one notification as read |
+
+### Profile
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| `GET` | `/api/profile/me` | Retrieve current user profile |
+| `PATCH` | `/api/profile/me` | Update current user profile |
+| `POST` | `/api/profile/me/avatar` | Upload profile avatar |
+
+### Next.js Route Handlers
+
+The frontend also contains the following Next.js API handlers.
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| `GET` | `/api/auth/[...all]` | Better Auth request handling |
+| `POST` | `/api/auth/[...all]` | Better Auth request handling |
+| `POST` | `/api/ai/chat` | Frontend-side AI chat handler |
+| `GET` | `/api/categories` | Frontend-side category handler |
+| `GET` | `/api/internal/operators` | Internal Operator listing |
+| `POST` | `/api/internal/operators` | Internal Operator creation |
+| `PATCH` | `/api/internal/operators/:id` | Internal Operator update |
+| `DELETE` | `/api/internal/operators/:id` | Internal Operator deletion |
+
+The Next.js Route Handlers and Express endpoints are separate application routes. Their presence does not imply that they share the same authorization rules or implementation.
+
+For exact request schemas, response structures, and middleware requirements, refer to the corresponding source files.
+
+---
+
+## Development Scripts
+
+### Frontend Scripts
+
+Run these commands from `client/`.
+
+| Command | Description |
 |---|---|
-| `/api/categories` | Active waste category data |
-| `/api/requests` | Collection request operations |
-| `/api/admin` | Administrative operations and resource management |
-| `/api/operator` | Operator collection and recycling operations |
-| `/api/payments` | Payment session and payment-related operations |
-| `/api/payments/callback` | Payment gateway callback handling |
-| `/api/analytics` | Dashboard analytics data |
-| `/api/ai` | AI assistant endpoint(s) |
-| `/api/notifications` | User notification operations |
-| `/api/profile` | Profile operations |
+| `npm run dev` | Start the Next.js development server |
+| `npm run build` | Create a production build |
+| `npm run start` | Start the production server |
+| `npm run lint` | Run ESLint |
+| `npm run typecheck` | Run TypeScript type checking |
+| `npm run seed:admin` | Create the initial Admin account |
+| `npm run seed:demo` | Prepare optional demo data |
 
-Protected Express requests use the authentication token in the `Authorization` header:
+### Backend Scripts
 
-```http
-Authorization: Bearer <token>
-```
+Run these commands from `server/`.
 
-The backend verifies authentication and applies role/resource access rules before protected operations. Refer to the route and middleware source for the exact request methods and payload schemas.
+| Command | Description |
+|---|---|
+| `npm run dev` | Start the Express development server |
+| `npm run build` | Compile the TypeScript backend |
+| `npm run start` | Start the compiled backend |
+| `npm run typecheck` | Run backend TypeScript checks |
+| `npm run seed:bangladesh-areas` | Seed Bangladesh service areas |
 
 ---
 
-## Quality Checks
+## Validation and Testing
 
-Run the checks before committing or preparing a deployment.
+Run the following checks before merging changes or preparing a deployment.
 
 ### Frontend
 
 ```bash
 cd client
+
+npm ci
 npm run typecheck
+npm run lint
 npm run build
 ```
 
@@ -470,63 +906,80 @@ npm run build
 
 ```bash
 cd server
+
+npm ci
 npm run typecheck
 npm run build
 ```
 
-A successful typecheck and production build confirm that the code compiles; they do **not** replace end-to-end testing. Manually test registration/login, role restrictions, request creation, Admin assignment, Operator collection, payment success/failure/cancellation, recycling validation, notifications, AI responses, and responsive layouts.
+### Recommended Functional Test Coverage
 
-Suggested viewport checks:
+| Area | Scenarios |
+|---|---|
+| Authentication | Registration, sign-in, sign-out, Google OAuth |
+| Authorization | Customer, Operator, and Admin access boundaries |
+| Collection requests | Create, list, view, approve, reject, cancel |
+| Operator workflow | Assignment, scheduling, collection, proof upload |
+| Pricing | Estimated fee and actual-weight final calculation |
+| Payments | Checkout, success, failure, cancellation, verification |
+| Recycling | Item processing, weight balance, completion |
+| Notifications | Listing, individual read, read-all |
+| Profiles | Profile update and avatar upload |
+| AI | Chat request and provider response |
+| Analytics | Role-specific dashboard data |
+| Responsive UI | Mobile, tablet, and desktop layouts |
 
-| Device | Width |
-|---|---:|
-| Mobile | 375px / 390px |
-| Tablet | 768px |
-| Desktop | 1366px |
-| Large desktop | 1920px |
+A successful TypeScript check or production build verifies compilation and static checks. It does not independently establish that external integrations, database workflows, payment callbacks, or browser interactions work correctly.
 
 ---
 
-## Security Notes
+## Security Considerations
 
-- Keep all secrets in environment variables and out of source control.
-- Use HTTPS and production-specific secrets when deploying.
-- Keep SSLCommerz in sandbox mode while testing.
-- Never trust a frontend payment success page as proof of payment; payment status must depend on server-side gateway verification.
-- Do not allow users to change their own roles.
-- Enforce request ownership and Operator assignment checks on the backend, not only in the UI.
-- Validate input on both client and server.
-- Restrict uploaded image file types and sizes.
-- Use active categories and service areas for new customer requests.
-- Do not expose private customer, payment, or operational records to other users.
+- Keep credentials and secrets outside source control.
+- Use unique, strong secrets for authentication and internal API communication.
+- Enforce authentication and role authorization on the server.
+- Do not rely solely on frontend route protection.
+- Verify request ownership before exposing customer-specific records.
+- Restrict Operator access to assigned requests.
+- Validate request data on the backend.
+- Verify payment results on the server.
+- Do not treat a browser redirect as proof of successful payment.
+- Validate uploaded file types and sizes.
+- Use HTTPS for deployed applications.
+- Keep provider credentials private.
+- Avoid exposing personal, payment, and operational information in logs or API responses.
 
-## Assignment Scope
+---
 
-This project is organized around the requirements in **Assignment 10 — Smart Waste Collection & Recycling Platform**. The assignment includes three roles, public pages, dashboards, request and payment lifecycle, recycling records, AI assistance, image uploads, notifications, validation, responsive UI, search/filter/pagination, JWT authorization, and MongoDB analytics.
+## Deployment Considerations
 
-Some integrations depend on external credentials and deployment configuration. Before submission, verify each required workflow in the running application and prepare the required submission information separately:
+Before deploying EcoCollect:
 
-1. Live frontend URL.
-2. Live backend URL.
-3. GitHub repository URL.
-4. Admin demo credentials.
-5. Operator demo credentials.
-6. Customer demo credentials.
+1. Configure production MongoDB connectivity.
+2. Set production authentication URLs and secrets.
+3. Configure frontend and backend origins.
+4. Set the shared internal API secret.
+5. Configure SSLCommerz credentials and callback URLs.
+6. Configure Cloudinary credentials.
+7. Configure the Gemini API key and model.
+8. Verify file upload permissions and provider settings.
+9. Run clean dependency installation and production builds.
+10. Test authentication, collection, payment, and recycling workflows in the deployed environment.
+11. Review application logs and error handling.
+12. Confirm that no development credentials or environment files are exposed.
 
-Do not publish real passwords or production secrets in this README or in a public repository.
+Production readiness should be assessed using actual deployment and integration tests rather than source-code inspection alone.
 
 ---
 
 ## Author
 
-**Md Masud Rana**  
-Aspiring Full Stack Web Engineer  
+**Md Masud Rana**
+Aspiring Full Stack Web Engineer
 
 - GitHub: [@mdrakibulislammasud](https://github.com/mdrakibulislammasud)
-- LinkedIn: [Md Masud Rana](https://www.linkedin.com/in/md-masud-r/)
+- LinkedIn: [Md Masud Rana](https://www.linkedin.com/in/md-masud-rana)
 
 ---
 
-<p align="center">
-  Built with ❤️ to make waste collection smarter and recycling more accessible.
-</p>
+Built to make waste collection more manageable and recycling operations more transparent.
