@@ -151,7 +151,7 @@ export function Footer() {
               Home
             </Link>
 
-            <Link href="/#about-us" className={linkClass}>
+            <Link href="/about" className={linkClass}>
               About Us
             </Link>
 

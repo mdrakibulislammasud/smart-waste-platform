@@ -51,23 +51,28 @@ const services = [
 const steps = [
   {
     n: "01",
-    title: "Choose your materials",
-    text: "Explore accepted waste categories and prepare the items you want collected.",
+    title: "Submit a collection request",
+    text: "Choose your waste categories, enter estimated weights and share your pickup address, area and preferred time.",
   },
   {
     n: "02",
-    title: "Request a pickup",
-    text: "Share your address, area and preferred collection time in a few simple steps.",
+    title: "Admin approves the request",
+    text: "Our admin reviews the request, approves it and assigns an operator to your pickup.",
   },
   {
     n: "03",
-    title: "We collect & weigh",
-    text: "Our operator visits, verifies the actual weight and sorts recyclable materials.",
+    title: "Operator collects the waste",
+    text: "The operator confirms the schedule, collects the waste and records the actual weight of each category.",
   },
   {
     n: "04",
-    title: "Track the impact",
-    text: "Complete payment securely and follow your request through to processing.",
+    title: "Customer pays the collection fee",
+    text: "Your final fee is calculated from the actual weight and saved price per kg, then paid securely online.",
+  },
+  {
+    n: "05",
+    title: "Waste is sorted and recycled",
+    text: "Collected waste is sorted into recyclable and non-recyclable material and sent for recycling.",
   },
 ];
 
@@ -233,7 +238,189 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 2. Services - Original image card design preserved */}
+      {/* 3. Categories */}
+      <section className="section-pad bg-[#f5f9f4]">
+        <div className="container-page">
+          <div className="mb-12 flex flex-col justify-between gap-5 md:flex-row md:items-end">
+            <div className="max-w-2xl">
+              <p className="eyebrow">Know what goes where</p>
+
+              <h2 className="mt-4 text-3xl font-black tracking-tight sm:text-5xl">
+                Give useful materials{" "}
+                <span className="text-emerald-700">
+                  another chance.
+                </span>
+              </h2>
+
+              <p className="mt-4 leading-7 text-slate-500">
+                Explore the active waste categories accepted by our collection
+                service.
+              </p>
+            </div>
+
+            <Link
+              href="/waste-categories"
+              className="inline-flex items-center gap-2 text-sm font-bold text-emerald-800 hover:text-emerald-600"
+            >
+              All waste categories <ArrowUpRight size={17} />
+            </Link>
+          </div>
+
+          <CategoryBrowser compact />
+        </div>
+      </section>
+
+      {/* 5. Why Choose Us (About Us anchor) */}
+      <section
+        id="about-us"
+        className="section-pad scroll-mt-24 bg-[#102b20] text-white"
+      >
+        <div className="container-page grid items-center gap-12 lg:grid-cols-2">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-[.22em] text-emerald-300">
+              Why Choose Us?
+            </p>
+
+            <h2 className="mt-4 text-3xl font-black tracking-tight sm:text-5xl">
+              Good systems make{" "}
+              <span className="text-emerald-300">
+                good habits easier.
+              </span>
+            </h2>
+
+            <p className="mt-5 max-w-xl leading-8 text-emerald-100/65">
+              We bring structure and visibility to collection, so people know
+              what happens next and operators have the information they need to
+              do the job well.
+            </p>
+
+            <Link
+              href="/services"
+              className="mt-8 inline-flex items-center gap-2 rounded-full bg-emerald-400 px-6 py-3.5 text-sm font-bold text-emerald-950 transition hover:bg-emerald-300"
+            >
+              Explore our approach <ArrowRight size={17} />
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            {benefits.map(({ icon: Icon, title, text }) => (
+              <div
+                key={title}
+                className="rounded-3xl border border-white/10 bg-white/[.06] p-6"
+              >
+                <Icon className="text-emerald-300" size={25} />
+
+                <h3 className="mt-7 font-bold">{title}</h3>
+
+                <p className="mt-2 text-xs leading-5 text-emerald-100/55">
+                  {text}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 4. How it works */}
+      <section id="how-it-works" className="section-pad scroll-mt-24">
+        <div className="container-page">
+          <div className="mx-auto max-w-2xl text-center">
+            <p className="eyebrow">How it works &mdash; five simple steps</p>
+
+            <h2 className="mt-4 text-3xl font-black tracking-tight sm:text-5xl">
+              From your doorstep to{" "}
+              <span className="text-emerald-700">
+                a new purpose.
+              </span>
+            </h2>
+
+            <p className="mt-4 leading-7 text-slate-500">
+              A clear process keeps collection convenient and every handoff
+              accountable.
+            </p>
+          </div>
+
+          <div className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-5">
+            {steps.map((step, index) => (
+              <div
+                key={step.n}
+                className="relative rounded-3xl bg-emerald-50/70 p-6 sm:p-7"
+              >
+                <span className="text-4xl font-black tracking-tighter text-emerald-200">
+                  {step.n}
+                </span>
+
+                <h3 className="mt-7 text-lg font-extrabold">
+                  {step.title}
+                </h3>
+
+                <p className="mt-3 text-sm leading-6 text-slate-600">
+                  {step.text}
+                </p>
+
+                {index !== steps.length - 1 && (
+                  <ArrowRight className="absolute right-5 top-8 hidden text-emerald-300 lg:block" />
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 6. Recycling Awareness */}
+      <section className="section-pad">
+        <div className="container-page grid items-center gap-12 lg:grid-cols-[.9fr_1.1fr]">
+          <div className="relative h-[280px] overflow-hidden rounded-[2rem] sm:h-[370px]">
+            <Image
+              src="/images/service-sorting.webp"
+              alt="Paper, plastic, glass and metal sorted into recycling bins"
+              fill
+              sizes="(min-width: 1024px) 45vw, 100vw"
+              className="object-cover"
+            />
+          </div>
+
+          <div>
+            <p className="eyebrow">Recycling awareness</p>
+
+            <h2 className="mt-4 text-3xl font-black tracking-tight sm:text-4xl">
+              Recycle right. The future is not disposable.
+            </h2>
+
+            <p className="mt-5 leading-8 text-slate-500">
+              When waste is separated and handled thoughtfully, materials can
+              be recovered, communities stay cleaner and fewer useful resources
+              are lost. One pickup is a small action. A community of better
+              habits can make a meaningful difference.
+            </p>
+
+            <ul className="mt-6 grid gap-3 text-sm text-slate-600 sm:grid-cols-2">
+              {[
+                "Rinse plastic, glass and metal containers before recycling.",
+                "Keep paper dry and clean so it can be pulped again.",
+                "Separate recyclable waste from food and general waste.",
+                "Reduce and reuse first: the cleanest waste is the waste never created.",
+              ].map((tip) => (
+                <li key={tip} className="flex gap-2 rounded-xl bg-emerald-50/60 p-3">
+                  <Leaf size={16} className="mt-0.5 shrink-0 text-emerald-700" />
+                  {tip}
+                </li>
+              ))}
+            </ul>
+
+            <div className="mt-7 flex items-center gap-3 rounded-2xl bg-emerald-50 p-4">
+              <Leaf className="shrink-0 text-emerald-800" />
+
+              <p className="text-sm font-semibold text-emerald-950">
+                Start with what you can sort today. We’ll help with the next
+                step.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 7. Additional section: Our Services */}
       <section className="section-pad">
         <div className="container-page">
           <div className="flex flex-col justify-between gap-5 md:flex-row md:items-end">
@@ -320,175 +507,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 3. Categories */}
-      <section className="section-pad bg-[#f5f9f4]">
-        <div className="container-page">
-          <div className="mb-12 flex flex-col justify-between gap-5 md:flex-row md:items-end">
-            <div className="max-w-2xl">
-              <p className="eyebrow">Know what goes where</p>
-
-              <h2 className="mt-4 text-3xl font-black tracking-tight sm:text-5xl">
-                Give useful materials{" "}
-                <span className="text-emerald-700">
-                  another chance.
-                </span>
-              </h2>
-
-              <p className="mt-4 leading-7 text-slate-500">
-                Explore the active waste categories accepted by our collection
-                service.
-              </p>
-            </div>
-
-            <Link
-              href="/waste-categories"
-              className="inline-flex items-center gap-2 text-sm font-bold text-emerald-800 hover:text-emerald-600"
-            >
-              All waste categories <ArrowUpRight size={17} />
-            </Link>
-          </div>
-
-          <CategoryBrowser compact />
-        </div>
-      </section>
-
-      {/* 4. How it works */}
-      <section id="how-it-works" className="section-pad scroll-mt-24">
-        <div className="container-page">
-          <div className="mx-auto max-w-2xl text-center">
-            <p className="eyebrow">Four simple steps</p>
-
-            <h2 className="mt-4 text-3xl font-black tracking-tight sm:text-5xl">
-              From your doorstep to{" "}
-              <span className="text-emerald-700">
-                a new purpose.
-              </span>
-            </h2>
-
-            <p className="mt-4 leading-7 text-slate-500">
-              A clear process keeps collection convenient and every handoff
-              accountable.
-            </p>
-          </div>
-
-          <div className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {steps.map((step, index) => (
-              <div
-                key={step.n}
-                className="relative rounded-3xl bg-emerald-50/70 p-6 sm:p-7"
-              >
-                <span className="text-4xl font-black tracking-tighter text-emerald-200">
-                  {step.n}
-                </span>
-
-                <h3 className="mt-7 text-lg font-extrabold">
-                  {step.title}
-                </h3>
-
-                <p className="mt-3 text-sm leading-6 text-slate-600">
-                  {step.text}
-                </p>
-
-                {index !== 3 && (
-                  <ArrowRight className="absolute right-5 top-8 hidden text-emerald-300 lg:block" />
-                )}
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* 5. About Us / Why choose */}
-      <section
-        id="about-us"
-        className="section-pad scroll-mt-24 bg-[#102b20] text-white"
-      >
-        <div className="container-page grid items-center gap-12 lg:grid-cols-2">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-[.22em] text-emerald-300">
-              Why EcoCollect
-            </p>
-
-            <h2 className="mt-4 text-3xl font-black tracking-tight sm:text-5xl">
-              Good systems make{" "}
-              <span className="text-emerald-300">
-                good habits easier.
-              </span>
-            </h2>
-
-            <p className="mt-5 max-w-xl leading-8 text-emerald-100/65">
-              We bring structure and visibility to collection, so people know
-              what happens next and operators have the information they need to
-              do the job well.
-            </p>
-
-            <Link
-              href="/services"
-              className="mt-8 inline-flex items-center gap-2 rounded-full bg-emerald-400 px-6 py-3.5 text-sm font-bold text-emerald-950 transition hover:bg-emerald-300"
-            >
-              Explore our approach <ArrowRight size={17} />
-            </Link>
-          </div>
-
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            {benefits.map(({ icon: Icon, title, text }) => (
-              <div
-                key={title}
-                className="rounded-3xl border border-white/10 bg-white/[.06] p-6"
-              >
-                <Icon className="text-emerald-300" size={25} />
-
-                <h3 className="mt-7 font-bold">{title}</h3>
-
-                <p className="mt-2 text-xs leading-5 text-emerald-100/55">
-                  {text}
-                </p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* 6. Impact */}
-      <section className="section-pad">
-        <div className="container-page grid items-center gap-12 lg:grid-cols-[.9fr_1.1fr]">
-          <div className="overflow-hidden rounded-[2rem]">
-            <Image
-              src="https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?auto=format&fit=crop&w=1100&q=85"
-              alt="Green forest and nature" width={1100} height={370} unoptimized
-              loading="lazy"
-              decoding="async"
-              className="h-[280px] w-full object-cover sm:h-[370px]"
-            />
-          </div>
-
-          <div>
-            <p className="eyebrow">A shared responsibility</p>
-
-            <h2 className="mt-4 text-3xl font-black tracking-tight sm:text-4xl">
-              The future is not disposable.
-            </h2>
-
-            <p className="mt-5 leading-8 text-slate-500">
-              When waste is separated and handled thoughtfully, materials can
-              be recovered, communities stay cleaner and fewer useful resources
-              are lost. One pickup is a small action. A community of better
-              habits can make a meaningful difference.
-            </p>
-
-            <div className="mt-7 flex items-center gap-3 rounded-2xl bg-emerald-50 p-4">
-              <Leaf className="shrink-0 text-emerald-800" />
-
-              <p className="text-sm font-semibold text-emerald-950">
-                Start with what you can sort today. We’ll help with the next
-                step.
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* 7. Call to action */}
+      {/* 8. Additional section: Call to action */}
       <section className="pb-16 sm:pb-20">
         <div className="container-page">
           <div className="relative overflow-hidden rounded-[2rem] bg-emerald-700 px-6 py-14 text-center text-white sm:rounded-[2.5rem] sm:px-14">

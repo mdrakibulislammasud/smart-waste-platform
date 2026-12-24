@@ -22,7 +22,7 @@ import { ROLE_HOME, isUserRole } from "@/lib/role-routing";
 
 const links = [
   { href: "/", label: "Home" },
-  { href: "/#about-us", label: "About Us" },
+  { href: "/about", label: "About Us" },
   { href: "/services", label: "Services" },
   { href: "/waste-categories", label: "Categories" },
   { href: "/chat", label: "AI Assistant" },
