@@ -33,7 +33,7 @@ export default function AdminOperatorDetailsPage() {
   const money = (amount: number) => new Intl.NumberFormat("en-BD", { style: "currency", currency: "BDT", maximumFractionDigits: 2 }).format(amount);
   const stats = data?.statistics;
   return <main className="mx-auto max-w-7xl px-4 py-8">
-    <Link href="/admin/dashboard/operators" className="text-sm font-semibold text-emerald-700 hover:underline">← Back to Operators</Link>
+    <Link href="/admin/operators" className="text-sm font-semibold text-emerald-700 hover:underline">← Back to Operators</Link>
     <div className="mt-5 flex flex-wrap items-start justify-between gap-3"><div><p className="text-xs font-bold tracking-widest text-emerald-700">ADMIN · OPERATOR PROFILE</p><h1 className="mt-2 text-3xl font-bold text-slate-900">{data?.operator.name ?? "Operator details"}</h1><p className="mt-2 text-sm text-slate-500">{data?.operator.email ?? ""} {data?.operator.phone ? `· ${data.operator.phone}` : ""}</p></div>{data && <span className={`rounded-full px-3 py-1 text-sm font-semibold ${data.operator.isActive ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-600"}`}>{data.operator.isActive ? "Active" : "Inactive"}</span>}</div>
     {error && <p role="alert" className="mt-5 rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
     {loading ? <p className="mt-8 text-sm text-slate-500">Loading operator data…</p> : data && <>

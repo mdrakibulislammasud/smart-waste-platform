@@ -18,12 +18,17 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ i
   if (typeof body.phone === "string") updates.phone = body.phone.trim();
   const { users, query } = await findUser(id); const result = await users.updateOne(query, { $set: updates });
   if (!result.matchedCount) return NextResponse.json({ message: "Operator not found." }, { status: 404 });
+  if (body.isActive === false) {
+    // Sign a deactivated operator out everywhere.
+    const user = await users.findOne(query, { projection: { _id: 1 } });
+    if (user) await (await getMongoDb()).collection("session").deleteMany({ userId: { $in: [user._id, String(user._id)] } });
+  }
   return NextResponse.json({ action: body.isActive === undefined ? "updated" : body.isActive ? "activated" : "deactivated" });
 }
 export async function DELETE(request: NextRequest, context: { params: Promise<{ id: string }> }) {
   if (!authorized(request)) return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
   const { id } = await context.params; const { users, query } = await findUser(id); const user = await users.findOne(query, { projection: { _id: 1 } });
   if (!user) return NextResponse.json({ message: "Operator not found." }, { status: 404 });
-  await Promise.all([users.deleteOne({ _id: user._id }), (await getMongoDb()).collection("account").deleteMany({ userId: String(user._id) }), (await getMongoDb()).collection("session").deleteMany({ userId: String(user._id) })]);
+  await Promise.all([users.deleteOne({ _id: user._id }), (await getMongoDb()).collection("account").deleteMany({ userId: { $in: [user._id, String(user._id)] } }), (await getMongoDb()).collection("session").deleteMany({ userId: { $in: [user._id, String(user._id)] } })]);
   return NextResponse.json({ action: "deleted" });
 }

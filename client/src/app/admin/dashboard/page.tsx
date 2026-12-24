@@ -14,17 +14,17 @@ export default function AdminDashboardPage(){
  useEffect(()=>{void load()},[load]);
  const s=data?.summary??{};
  const cards=[
-  {label:"Total customers",value:s.totalCustomers??0,icon:Users,hint:"Registered customer accounts",tone:"green" as const},
-  {label:"Total operators",value:s.totalOperators??0,icon:UserRoundCog,hint:"Collection team members",tone:"blue" as const},
-  {label:"Collection requests",value:s.totalRequests??0,icon:ClipboardList,hint:"All submitted requests",tone:"violet" as const},
-  {label:"Pending requests",value:s.pendingRequests??0,icon:Activity,hint:"Waiting for admin action",tone:"amber" as const},
-  {label:"Scheduled pickups",value:s.scheduledRequests??0,icon:Truck,hint:"Pickups on the calendar",tone:"blue" as const},
-  {label:"Completed collections",value:s.completedRequests??0,icon:BadgeCheck,hint:"Successfully completed",tone:"green" as const},
-  {label:"Waste collected",value:`${(s.totalWasteCollected??0).toLocaleString()} kg`,icon:Recycle,hint:"Actual recorded collection",tone:"lime" as const},
-  {label:"Total recycled waste",value:`${(s.totalRecycledWaste??0).toLocaleString()} kg`,icon:Leaf,hint:"Recorded recyclable volume",tone:"green" as const},
-  {label:"Total revenue",value:money(s.totalRevenue??0),icon:Banknote,hint:"Verified payment records",tone:"amber" as const},
+  {label:"Total Customers",value:s.totalCustomers??0,icon:Users,hint:"Registered customer accounts",tone:"green" as const},
+  {label:"Total Operators",value:s.totalOperators??0,icon:UserRoundCog,hint:"Collection team members",tone:"blue" as const},
+  {label:"Total Collection Requests",value:s.totalRequests??0,icon:ClipboardList,hint:"All submitted requests",tone:"violet" as const},
+  {label:"Pending Requests",value:s.pendingRequests??0,icon:Activity,hint:"Waiting for admin action",tone:"amber" as const},
+  {label:"Scheduled Pickups",value:s.scheduledRequests??0,icon:Truck,hint:"Pickups on the calendar",tone:"blue" as const},
+  {label:"Completed Requests",value:s.completedRequests??0,icon:BadgeCheck,hint:"Successfully completed",tone:"green" as const},
+  {label:"Total Waste Collected",value:`${(s.totalWasteCollected??0).toLocaleString()} kg`,icon:Recycle,hint:"Actual recorded collection",tone:"lime" as const},
+  {label:"Total Recycled Waste",value:`${(s.totalRecycledWaste??0).toLocaleString()} kg`,icon:Leaf,hint:"Recorded recyclable volume",tone:"green" as const},
+  {label:"Total Revenue",value:money(s.totalRevenue??0),icon:Banknote,hint:"Verified payment records",tone:"amber" as const},
  ];
- const links=[{href:"/admin/dashboard/requests",title:"Collection requests",description:"Review incoming pickups, approve, reject and assign operators.",icon:ClipboardList},{href:"/admin/dashboard/categories",title:"Waste categories",description:"Manage category descriptions, rates and images.",icon:Recycle},{href:"/admin/dashboard/areas",title:"Collection areas",description:"Manage service locations and availability.",icon:MapPinned},{href:"/admin/dashboard/operators",title:"Operators",description:"Create operator accounts and manage access.",icon:UserRoundCog},{href:"/admin/dashboard/recycling-centers",title:"Recycling centers",description:"Manage active centers and accepted waste categories.",icon:Leaf},{href:"/admin/dashboard/profile",title:"Profile settings",description:"Update your admin name, profile picture and contact information.",icon:Settings2}];
+ const links=[{href:"/admin/requests",title:"Collection requests",description:"Review incoming pickups, approve, reject and assign operators.",icon:ClipboardList},{href:"/admin/categories",title:"Waste categories",description:"Manage category descriptions, rates and images.",icon:Recycle},{href:"/admin/areas",title:"Collection areas",description:"Manage service locations and availability.",icon:MapPinned},{href:"/admin/operators",title:"Operators",description:"Create operator accounts and manage access.",icon:UserRoundCog},{href:"/admin/dashboard/recycling-centers",title:"Recycling centers",description:"Manage active centers and accepted waste categories.",icon:Leaf},{href:"/admin/dashboard/profile",title:"Profile settings",description:"Update your admin name, profile picture and contact information.",icon:Settings2}];
  return <main className="min-h-screen bg-[#f5f8f6] px-3 py-5 sm:px-6 sm:py-7 lg:px-8"><div className="mx-auto max-w-[1440px]">
   <DashboardHero eyebrow="EcoCollect · Control room" title="Welcome back, Admin." description="A clear view of collection activity, recycling impact and platform performance — all in one place." actions={<button onClick={()=>void load()} className={dashboardButton}><RefreshCw size={14}/> Refresh data</button>} aside={<span className="hidden rounded-xl border border-white/15 bg-white/10 px-3 py-2 text-[11px] text-emerald-50/80 sm:inline-flex">Live platform overview</span>}/>
   {error&&data&&<div role="alert" className="mt-5 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>}
