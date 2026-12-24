@@ -1,8 +1,9 @@
 
 "use client";
 
-import type { ReactNode } from "react";
-import Link from "next/link";
+import { useState } from "react";
+import type { MouseEvent, ReactNode } from "react";
+import { useRouter } from "next/navigation";
 
 import { authClient } from "@/lib/auth-client";
 import { isUserRole, ROLE_HOME } from "@/lib/role-routing";
@@ -18,42 +19,63 @@ export function RequestCollectionCTA({
   className,
   categoryId,
 }: Props) {
-  const { data: session, isPending } = authClient.useSession();
+  const router = useRouter();
+  const [isChecking, setIsChecking] = useState(false);
 
-  // Wait until authentication status is checked
-  if (isPending) {
-    return (
-      <span
-        aria-label="Checking account..."
-        className={`${className} cursor-wait opacity-60`}
-      >
-        {children}
-      </span>
-    );
-  }
+  async function handleRequestPickup(
+    event: MouseEvent<HTMLButtonElement>,
+  ) {
+    event.preventDefault();
 
-  // Logged-out users go to registration
-  let destination = "/sign-up";
+    if (isChecking) return;
 
-  if (session) {
-    const role: unknown = session.user.role;
+    setIsChecking(true);
 
-    if (!isUserRole(role)) {
-      destination = "/unauthorized";
-    } else if (role === "customer") {
-      destination = "/dashboard/request-pickup";
-    } else {
-      destination = ROLE_HOME[role];
+    try {
+      // Fetch the latest session when the user clicks.
+      const result = await authClient.getSession();
+      const session = result.data;
+
+      let destination = "/sign-up";
+
+      if (result.error) {
+        destination = "/sign-in";
+      } else if (session) {
+        const role: unknown = session.user.role;
+
+        if (!isUserRole(role)) {
+          destination = "/unauthorized";
+        } else if (role === "customer") {
+          destination = "/dashboard/request-pickup";
+        } else {
+          destination = ROLE_HOME[role];
+        }
+      }
+
+      if (
+        categoryId &&
+        destination === "/dashboard/request-pickup"
+      ) {
+        destination = `${destination}?categoryId=${encodeURIComponent(categoryId)}`;
+      }
+
+      router.push(destination);
+    } catch {
+      router.push("/sign-in");
+    } finally {
+      setIsChecking(false);
     }
   }
 
-  if (categoryId && destination === "/dashboard/request-pickup") {
-    destination = `${destination}?categoryId=${encodeURIComponent(categoryId)}`;
-  }
-
   return (
-    <Link href={destination} className={className}>
-      {children}
-    </Link>
+    <button
+      type="button"
+      onClick={handleRequestPickup}
+      disabled={isChecking}
+      aria-busy={isChecking}
+      className={`${className}${isChecking ? " cursor-wait opacity-70" : ""}`}
+    >
+      {isChecking ? "Checking account…" : children}
+    </button>
   );
 }
