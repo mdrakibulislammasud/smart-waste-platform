@@ -9,7 +9,6 @@ export const REQUEST_STATUSES = [
   "SCHEDULED",
   "COLLECTED",
   "AWAITING_PAYMENT",
-  "NO_PAYMENT_DUE",
   "PAID",
   "COMPLETED",
   "CANCELLED",
@@ -17,7 +16,7 @@ export const REQUEST_STATUSES = [
 
 export type RequestStatus = (typeof REQUEST_STATUSES)[number];
 
-export const PAYMENT_STATUSES = ["UNPAID", "PENDING", "PAID", "FAILED", "NOT_REQUIRED"] as const;
+export const PAYMENT_STATUSES = ["UNPAID", "PENDING", "PAID", "FAILED"] as const;
 export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
 
 export const PROCESSING_STATUSES = ["PENDING", "PROCESSED"] as const;
@@ -39,8 +38,7 @@ export const ALLOWED_REQUEST_TRANSITIONS: Readonly<
   REJECTED: [],
   SCHEDULED: ["COLLECTED", "REJECTED", "CANCELLED"],
   COLLECTED: ["AWAITING_PAYMENT"],
-  AWAITING_PAYMENT: ["PAID", "NO_PAYMENT_DUE"],
-  NO_PAYMENT_DUE: ["COMPLETED"],
+  AWAITING_PAYMENT: ["PAID"],
   PAID: ["COMPLETED"],
   COMPLETED: [],
   CANCELLED: [],

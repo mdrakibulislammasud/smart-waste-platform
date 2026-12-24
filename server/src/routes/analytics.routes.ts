@@ -33,7 +33,6 @@ analyticsRouter.get("/admin", requireRole("admin"), asyncRoute(async () => {
   const [userCounts, monthlyRequestRows, monthlyCollectedRows, monthlyRevenue, wasteByCategory, recyclingTotals, areaWise,
     centerPerformance, statusDistribution] = await Promise.all([
     db ? db.collection("user").aggregate([
-      { $match: { isActive: { $ne: false } } },
       { $group: { _id: "$role", count: { $sum: 1 } } },
     ]).toArray() : [],
     CollectionRequest.aggregate([
@@ -125,7 +124,7 @@ analyticsRouter.get("/operator", requireRole("operator"), asyncRoute(async (req)
   const [summaryRows, statusDistribution, monthlyCollections, wasteByCategory, recentRequests] = await Promise.all([
     CollectionRequest.aggregate([
       { $match: { operator } },
-      { $group: { _id: null, totalAssigned: { $sum: 1 }, newAssigned: { $sum: { $cond: [{ $eq: ["$status", "APPROVED"] }, 1, 0] } }, scheduledPickups: { $sum: { $cond: [{ $eq: ["$status", "SCHEDULED"] }, 1, 0] } }, collectedRequests: { $sum: { $cond: [{ $in: ["$status", ["COLLECTED", "AWAITING_PAYMENT", "NO_PAYMENT_DUE", "PAID"]] }, 1, 0] } }, completedRequests: { $sum: { $cond: [{ $eq: ["$status", "COMPLETED"] }, 1, 0] } }, totalWasteCollected: { $sum: { $sum: { $map: { input: "$items", as: "item", in: { $ifNull: ["$$item.actualWeight", 0] } } } } } } },
+      { $group: { _id: null, totalAssigned: { $sum: 1 }, newAssigned: { $sum: { $cond: [{ $eq: ["$status", "APPROVED"] }, 1, 0] } }, scheduledPickups: { $sum: { $cond: [{ $eq: ["$status", "SCHEDULED"] }, 1, 0] } }, collectedRequests: { $sum: { $cond: [{ $in: ["$status", ["COLLECTED", "AWAITING_PAYMENT", "PAID"]] }, 1, 0] } }, completedRequests: { $sum: { $cond: [{ $eq: ["$status", "COMPLETED"] }, 1, 0] } }, totalWasteCollected: { $sum: { $sum: { $map: { input: "$items", as: "item", in: { $ifNull: ["$$item.actualWeight", 0] } } } } } } },
     ]),
     CollectionRequest.aggregate([{ $match: { operator } }, { $group: { _id: "$status", count: { $sum: 1 } } }, { $project: { _id: 0, status: "$_id", count: 1 } }]),
     CollectionRequest.aggregate([{ $match: { operator, "schedule.collectedAt": { $ne: null } } }, { $group: { _id: { $dateToString: { format: "%Y-%m", date: "$schedule.collectedAt", timezone: "Asia/Dhaka" } }, collections: { $sum: 1 }, collectedKg: { $sum: { $sum: { $map: { input: "$items", as: "item", in: { $ifNull: ["$$item.actualWeight", 0] } } } } } } }, { $sort: { _id: 1 } }, { $project: { _id: 0, month: "$_id", collections: 1, collectedKg: { $round: ["$collectedKg", 2] } } }]),

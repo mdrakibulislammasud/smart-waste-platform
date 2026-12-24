@@ -97,6 +97,9 @@ requestRouter.post("/", asyncRoute(async (req, res) => {
   if (categories.length !== new Set(input.items.map((item) => item.categoryId)).size) {
     throw httpError("One or more selected waste categories are unavailable. Refresh and try again.", 400);
   }
+  if (categories.some((category) => !(Number(category.pricePerKg) > 0))) {
+    throw httpError("A selected waste category has no collection price set yet. Please choose another category or contact the administrator.", 400);
+  }
   const categoryMap = new Map(categories.map((category) => [String(category._id), category] as const));
   const requestItems = input.items.map((item) => {
     const category = categoryMap.get(item.categoryId)!;
@@ -111,6 +114,9 @@ requestRouter.post("/", asyncRoute(async (req, res) => {
   });
   // Fee is always calculated from current active database prices, never client totals.
   const estimatedCollectionFee = Number(requestItems.reduce((sum, item) => sum + item.unitPrice * item.estimatedWeight, 0).toFixed(2));
+  if (estimatedCollectionFee < 10) {
+    throw httpError("The estimated collection fee must be at least BDT 10.00 so it can be paid online. Please increase the estimated weight.", 400);
+  }
   const customerId = new Types.ObjectId(req.user!.id);
   let created: HydratedDocument<CollectionRequestDocument> | null = null;
   for (let attempt = 0; attempt < 4; attempt += 1) {
@@ -188,7 +194,7 @@ requestRouter.patch("/:id/cancel", asyncRoute(async (req, res) => {
   if (!["REQUESTED", "APPROVED", "SCHEDULED"].includes(item.status)) {
     throw httpError("This request can no longer be cancelled directly. Contact support if you need help.", 409);
   }
-  await transitionStatus(item, "CANCELLED", customerId, "Cancelled by customer.");
+  await transitionStatus(item, "CANCELLED", customerId, "Cancelled by customer.", { customer: customerId, operator: item.operator ?? null });
   res.json({ item, message: "Your request has been cancelled." });
 }));
 

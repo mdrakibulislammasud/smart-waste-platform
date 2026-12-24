@@ -76,7 +76,7 @@ operatorRouter.patch("/requests/:id/schedule", asyncRoute(async (req, res) => {
   if (new Date(body.confirmedDate).getTime() < new Date().setHours(0, 0, 0, 0)) throw httpError("Confirmed pickup date cannot be in the past.", 400);
   item.schedule.confirmedDate = new Date(body.confirmedDate);
   item.schedule.confirmedTimeSlot = body.confirmedTimeSlot;
-  await transitionStatus(item, "SCHEDULED", objectId(req.user!.id), `Pickup confirmed for ${new Date(body.confirmedDate).toLocaleDateString("en-BD")} (${body.confirmedTimeSlot}).`);
+  await transitionStatus(item, "SCHEDULED", objectId(req.user!.id), `Pickup confirmed for ${new Date(body.confirmedDate).toLocaleDateString("en-BD")} (${body.confirmedTimeSlot}).`, { operator: objectId(req.user!.id) });
   res.json({ item, message: "Pickup schedule confirmed." });
 }));
 
@@ -89,59 +89,35 @@ operatorRouter.post("/requests/:id/collect", asyncRoute(async (req, res) => {
   }).parse(req.body);
   const item = await CollectionRequest.findOne({ _id: id, operator: objectId(req.user!.id) });
   if (!item) throw httpError("Assigned request not found.", 404);
-  const isZeroFeeCorrection = item.status === "AWAITING_PAYMENT"
-    && item.paymentStatus === "UNPAID"
-    && Number(item.fees.finalCollectionFee ?? 0) === 0;
-  if (item.status !== "SCHEDULED" && !isZeroFeeCorrection) {
-    throw httpError("Only scheduled requests can be collected. A zero-fee unpaid collection may be corrected by its assigned operator.", 409);
-  }
+  if (item.status !== "SCHEDULED") throw httpError("Only scheduled requests can be collected. Confirm the pickup schedule first.", 409);
   if (new Set(body.weights.map((w) => w.itemId)).size !== body.weights.length || body.weights.length !== item.items.length) throw httpError("Provide an actual weight for every selected waste category exactly once.", 400);
   let totalActualWeight = 0;
   for (const weight of body.weights) {
     const wasteItem = item.items.id(weight.itemId);
     if (!wasteItem) throw httpError("A submitted waste item does not belong to this request.", 400);
-    if (!Number.isFinite(weight.actualWeight) || weight.actualWeight < 0) {
-      throw httpError("Enter a valid actual weight for every waste category.", 400);
+    if (!Number.isFinite(weight.actualWeight) || weight.actualWeight < 0 || Math.abs(weight.actualWeight * 1000 - Math.round(weight.actualWeight * 1000)) > 1e-6) {
+      throw httpError("Enter a valid actual weight (up to 3 decimals) for every waste category.", 400);
     }
     wasteItem.actualWeight = weight.actualWeight;
     totalActualWeight += weight.actualWeight;
   }
-  // Do not finalize a collection when every category is zero. Empty form fields
-  // must be rejected by the client; this server-side guard prevents a BDT 0 fee.
   if (totalActualWeight <= 0) {
     throw httpError("Total actual collected weight must be greater than 0 kg. Enter the real collected weight for at least one category.", 400);
   }
+  // Final Fee = Sum of (Actual Weight x Saved Price per KG), calculated on the backend in integer paisa.
+  const finalPaisa = item.items.reduce((sum, waste) => sum + Math.round(Number(waste.actualWeight ?? 0) * Math.round(Number(waste.unitPrice) * 100)), 0);
+  const finalCollectionFee = finalPaisa / 100;
+  if (finalCollectionFee <= 0) {
+    throw httpError("The final fee would be BDT 0.00 because the saved unit price is zero. Ask the Admin to review category pricing.", 409);
+  }
   item.collectionNotes = body.collectionNotes;
   item.collectionProofImage = body.proofImage;
-  if (!isZeroFeeCorrection) item.schedule.collectedAt = new Date();
-  const finalCollectionFee = Number(item.items.reduce((sum, waste) => sum + Number(waste.actualWeight ?? 0) * waste.unitPrice, 0).toFixed(2));
+  item.schedule.collectedAt = new Date();
   item.fees.finalCollectionFee = finalCollectionFee;
 
-  if (isZeroFeeCorrection) {
-    const note = `Operator corrected the actual collected weights. Final fee recalculated as BDT ${finalCollectionFee.toFixed(2)} using actual weights and saved unit prices.`;
-    item.timeline.push({ status: "AWAITING_PAYMENT", note, changedBy: objectId(req.user!.id), changedAt: new Date() });
-    await item.save();
-    if (finalCollectionFee === 0) {
-      item.paymentStatus = "NOT_REQUIRED";
-      await transitionStatus(item, "NO_PAYMENT_DUE", objectId(req.user!.id), "No payment was due because the final collection fee is BDT 0.00.");
-    } else {
-      try {
-        await Notification.create({ recipient: item.customer, title: "Collection fee corrected", message: `${item.requestNumber}: ${note}`, type: "GENERAL", collectionRequest: item._id });
-      } catch (error) {
-        console.error("Collection fee correction saved, but notification delivery failed:", error);
-      }
-    }
-    res.json({ item, message: finalCollectionFee === 0 ? "Actual weights corrected. No payment is due for this collection." : "Actual weights corrected. The final fee has been recalculated." });
-    return;
-  }
-
-  await transitionStatus(item, "COLLECTED", objectId(req.user!.id), "Operator recorded actual collected weights.");
-  await transitionStatus(item, "AWAITING_PAYMENT", objectId(req.user!.id), `Final collection fee calculated as BDT ${finalCollectionFee.toFixed(2)} using actual weights and saved unit prices.`);
-  if (finalCollectionFee === 0) {
-    item.paymentStatus = "NOT_REQUIRED";
-    await transitionStatus(item, "NO_PAYMENT_DUE", objectId(req.user!.id), "No payment was due because the final collection fee is BDT 0.00.");
-  }
-  res.json({ item, message: finalCollectionFee === 0 ? "Collection recorded. No payment is due." : "Collection recorded. Final fee is ready for payment." });
+  await transitionStatus(item, "COLLECTED", objectId(req.user!.id), "Operator recorded actual collected weights.", { operator: objectId(req.user!.id) });
+  await transitionStatus(item, "AWAITING_PAYMENT", objectId(req.user!.id), `Final collection fee calculated as BDT ${finalCollectionFee.toFixed(2)} using actual weights and saved unit prices.`, { operator: objectId(req.user!.id) });
+  res.json({ item, message: "Collection recorded. Final fee is ready for payment." });
 }));
 
 
@@ -150,7 +126,7 @@ operatorRouter.post("/requests/:id/collect", asyncRoute(async (req, res) => {
 operatorRouter.get("/recycling", asyncRoute(async (req, res) => {
   const operatorId = objectId(req.user!.id);
   const [items, centers] = await Promise.all([
-    CollectionRequest.find({ operator: operatorId, $or: [{ paymentStatus: "PAID", status: "PAID" }, { paymentStatus: "NOT_REQUIRED", status: "NO_PAYMENT_DUE" }] })
+    CollectionRequest.find({ operator: operatorId, status: "PAID", paymentStatus: "PAID" })
       .populate("area", "name cityOrDistrict")
       .populate("items.recyclingCenter", "name address")
       .sort({ updatedAt: 1 }).lean(),
@@ -169,7 +145,7 @@ operatorRouter.patch("/requests/:id/recycling/:itemId", asyncRoute(async (req, r
     processingNotes: z.string().trim().max(1000).optional().default(""),
     processingStatus: z.enum(["PENDING", "PROCESSED"]).optional().default("PENDING"),
   }).parse(req.body);
-  const request = await CollectionRequest.findOne({ _id: id, operator: objectId(req.user!.id), $or: [{ status: "PAID", paymentStatus: "PAID" }, { status: "NO_PAYMENT_DUE", paymentStatus: "NOT_REQUIRED" }] });
+  const request = await CollectionRequest.findOne({ _id: id, operator: objectId(req.user!.id), status: "PAID", paymentStatus: "PAID" });
   if (!request) throw httpError("Paid assigned request not found.", 404);
   const waste = request.items.id(itemId);
   if (!waste) throw httpError("Waste category does not belong to this request.", 404);
@@ -193,9 +169,8 @@ operatorRouter.patch("/requests/:id/recycling/:itemId", asyncRoute(async (req, r
     {
       _id: request._id,
       operator: objectId(req.user!.id),
-      $or: [{ status: "PAID", paymentStatus: "PAID" }, { status: "NO_PAYMENT_DUE", paymentStatus: "NOT_REQUIRED" }],
-      "items._id": itemId,
-      [`items.${request.items.indexOf(waste)}.actualWeight`]: { $ne: null },
+      status: "PAID", paymentStatus: "PAID",
+      items: { $elemMatch: { _id: itemId, actualWeight: { $ne: null } } },
     },
     {
       $set: {
@@ -217,7 +192,7 @@ operatorRouter.patch("/requests/:id/recycling/:itemId", asyncRoute(async (req, r
 
 operatorRouter.post("/requests/:id/complete", asyncRoute(async (req, res) => {
   const id = idSchema.parse(req.params.id);
-  const request = await CollectionRequest.findOne({ _id: id, operator: objectId(req.user!.id), $or: [{ status: "PAID", paymentStatus: "PAID" }, { status: "NO_PAYMENT_DUE", paymentStatus: "NOT_REQUIRED" }] });
+  const request = await CollectionRequest.findOne({ _id: id, operator: objectId(req.user!.id), status: "PAID", paymentStatus: "PAID" });
   if (!request) throw httpError("Paid assigned request not found.", 404);
   const pending = request.items.filter((waste) => waste.processingStatus !== "PROCESSED");
   if (pending.length) throw httpError(`Process every waste category before completion. ${pending.length} category/categories remain.`, 409);
@@ -232,6 +207,7 @@ operatorRouter.post("/requests/:id/complete", asyncRoute(async (req, res) => {
     objectId(req.user!.id),
     "All waste categories have been processed and recycling records saved.",
     {
+      operator: objectId(req.user!.id),
       paymentStatus: request.paymentStatus,
       $expr: {
         $allElementsTrue: {

@@ -10,7 +10,6 @@ const notificationMeta: Record<RequestStatus, { title: string; message: (number:
   SCHEDULED: { title: "Pickup scheduled", message: (n) => `${n} now has a confirmed pickup schedule.`, type: "PICKUP_SCHEDULED" },
   COLLECTED: { title: "Waste collected", message: (n) => `Collection for ${n} has been recorded.`, type: "WASTE_COLLECTED" },
   AWAITING_PAYMENT: { title: "Payment available", message: (n) => `Final fee for ${n} is ready for payment.`, type: "GENERAL" },
-  NO_PAYMENT_DUE: { title: "No payment due", message: (n) => `No payment is due for ${n}.`, type: "GENERAL" },
   PAID: { title: "Payment received", message: (n) => `Payment for ${n} has been confirmed.`, type: "PAYMENT_COMPLETED" },
   COMPLETED: { title: "Request completed", message: (n) => `${n} has been completed.`, type: "RECYCLING_COMPLETED" },
   CANCELLED: { title: "Request cancelled", message: (n) => `${n} has been cancelled.`, type: "GENERAL" },
@@ -60,15 +59,21 @@ export async function transitionStatus(
       addRecipient(request.customer as Types.ObjectId);
       if (request.operator) addRecipient(request.operator as Types.ObjectId);
       break;
-    case "REQUESTED":
     case "REJECTED":
+    case "CANCELLED":
+      addRecipient(request.customer as Types.ObjectId);
+      if (request.operator) addRecipient(request.operator as Types.ObjectId);
+      break;
+    case "REQUESTED":
     case "SCHEDULED":
     case "COLLECTED":
     case "AWAITING_PAYMENT":
-    case "NO_PAYMENT_DUE":
     case "PAID":
+      addRecipient(request.customer as Types.ObjectId);
+      // The operator records recycling next.
+      if (request.operator) addRecipient(request.operator as Types.ObjectId);
+      break;
     case "COMPLETED":
-    case "CANCELLED":
       addRecipient(request.customer as Types.ObjectId);
       break;
   }

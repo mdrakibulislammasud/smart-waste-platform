@@ -114,7 +114,9 @@ app.use(
     const status = explicitStatus ?? (isZodError ? 400 : 500);
     const message = status >= 500 && process.env.NODE_ENV === "production"
       ? "An unexpected server error occurred."
-      : error instanceof Error ? error.message : "Request failed.";
+      : isZodError
+        ? (error as { issues: { path: PropertyKey[]; message: string }[] }).issues.map((i) => `${i.path.join(".") || "input"}: ${i.message}`).join("; ")
+        : error instanceof Error ? error.message : "Request failed.";
 
     res.status(status).json({ message });
   },

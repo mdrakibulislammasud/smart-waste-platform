@@ -78,7 +78,9 @@ async function markPaymentPaid(payment: InstanceType<typeof Payment>, verified: 
   if (verified.status !== "VALID" && verified.status !== "VALIDATED") throw httpError("SSLCommerz has not validated this transaction.", 409);
   if (verified.tran_id !== payment.transactionId) throw httpError("SSLCommerz transaction ID does not match this payment.", 409);
   const { storeId } = credentials();
-  if (!verified.store_id || verified.store_id.trim() !== storeId) {
+  // Validation responses usually omit store_id. The lookup is already made with this
+  // store's credentials, so reject only a store_id that is present and different.
+  if (verified.store_id && verified.store_id.trim() !== storeId) {
     throw httpError("SSLCommerz merchant identity does not match this store.", 409);
   }
   if (expectedAmount == null || !sameAmount(verified.amount, expectedAmount) || !sameAmount(payment.amount, expectedAmount) || verifiedCurrency !== "BDT" || payment.currency !== "BDT" || request.fees.currency.toUpperCase() !== "BDT") {
@@ -125,10 +127,29 @@ async function markPaymentPaid(payment: InstanceType<typeof Payment>, verified: 
   return payment;
 }
 
-async function recordNonSuccess(tranId: string) {
+const STALE_PENDING_MS = 30 * 60 * 1000;
+const isStale = (payment: InstanceType<typeof Payment>) =>
+  Date.now() - new Date((payment as unknown as { createdAt: Date }).createdAt).getTime() > STALE_PENDING_MS;
+
+/** Close an attempt that SSLCommerz has no record of (the customer left the gateway).
+ * A late, gateway-validated success is still accepted by markPaymentPaid. */
+async function closeUnattempted(payment: InstanceType<typeof Payment>, status: "FAILED" | "CANCELLED") {
+  const update = await Payment.updateOne({ _id: payment._id, status: "PENDING" }, { $set: { status } });
+  if (update.modifiedCount === 1) {
+    await CollectionRequest.updateOne(
+      { _id: payment.collectionRequest, customer: payment.customer, status: "AWAITING_PAYMENT", paymentStatus: "PENDING" },
+      { $set: { paymentStatus: "FAILED" } },
+    );
+  }
+  return (await Payment.findById(payment._id)) ?? payment;
+}
+
+async function recordNonSuccess(tranId: string, fallback?: "FAILED" | "CANCELLED") {
   const payment = await Payment.findOne({ transactionId: tranId });
   if (!payment || payment.status === "PAID") return payment;
   const result = await queryByTransactionId(tranId);
+  const closeAs = fallback ?? (isStale(payment) ? "CANCELLED" : undefined);
+  if (!result && closeAs) return closeUnattempted(payment, closeAs);
   if (!result || result.tran_id !== tranId || !sameAmount(result.amount, payment.amount) || stringValue(result.currency_type || result.currency).toUpperCase() !== payment.currency) throw httpError("SSLCommerz transaction could not be verified.", 409);
   const gatewayStatus = stringValue(result.status).toUpperCase();
   if (gatewayStatus === "VALID" || gatewayStatus === "VALIDATED") {
@@ -182,11 +203,23 @@ paymentCallbackRouter.post("/ipn", asyncRoute(async (req, res) => {
   return res.status(200).send("IPN processed.");
 }));
 paymentCallbackRouter.post("/fail", asyncRoute(async (req, res) => {
-  const tranId = stringValue(req.body?.tran_id); if (tranId) await recordNonSuccess(tranId);
+  const tranId = stringValue(req.body?.tran_id);
+  try {
+    if (tranId) await recordNonSuccess(tranId, "FAILED");
+  } catch (error) {
+    // Always return the customer to the app; they can re-check from Payment History.
+    console.error("SSLCommerz fail callback could not be reconciled:", error);
+  }
   return res.redirect(`${clientAppUrl}/dashboard/payments?checkout=failed`);
 }));
 paymentCallbackRouter.post("/cancel", asyncRoute(async (req, res) => {
-  const tranId = stringValue(req.body?.tran_id); if (tranId) await recordNonSuccess(tranId);
+  const tranId = stringValue(req.body?.tran_id);
+  try {
+    if (tranId) await recordNonSuccess(tranId, "CANCELLED");
+  } catch (error) {
+    // Always return the customer to the app; they can re-check from Payment History.
+    console.error("SSLCommerz cancel callback could not be reconciled:", error);
+  }
   return res.redirect(`${clientAppUrl}/dashboard/payments?checkout=cancelled`);
 }));
 
@@ -201,7 +234,8 @@ paymentRouter.post("/checkout/:requestId", asyncRoute(async (req, res) => {
   if (!Number.isFinite(amount) || amount < 10 || amount > 500000) throw httpError(amount < 10 ? "The final collection fee is below SSLCommerz minimum (BDT 10.00). The fee has not been increased. Please contact the service administrator for an approved alternative payment arrangement." : "SSLCommerz supports transaction amounts up to BDT 500,000.00.", 400);
   const { storeId, storePassword } = credentials();
   const existingPending = await Payment.findOne({ collectionRequest: request._id, customer: customerId, status: "PENDING" });
-  if (existingPending) throw httpError("A payment attempt is already pending. Refresh payment details or wait for SSLCommerz confirmation.", 409);
+  if (existingPending && isStale(existingPending)) await recordNonSuccess(existingPending.transactionId);
+  if (existingPending && (await Payment.exists({ _id: existingPending._id, status: { $in: ["PENDING", "PAID"] } }))) throw httpError("A payment attempt is already pending. Refresh payment details or wait for SSLCommerz confirmation.", 409);
   const user = await mongoose.connection.db!.collection("user").findOne({ _id: customerId });
   const name = stringValue(user?.name, "EcoCollect Customer").slice(0, 50);
   const email = stringValue(user?.email).slice(0, 50);
@@ -232,7 +266,7 @@ paymentRouter.post("/checkout/:requestId", asyncRoute(async (req, res) => {
     payment.providerSessionId = session.sessionkey;
     payment.gatewayResponse = { sessionKey: session.sessionkey, sessionStatus: session.status };
     await payment.save();
-    request.paymentStatus = "PENDING"; await request.save();
+    await CollectionRequest.updateOne({ _id: request._id, status: "AWAITING_PAYMENT" }, { $set: { paymentStatus: "PENDING" } });
     res.status(201).json({ item: payment, checkoutUrl: session.GatewayPageURL });
   } catch (error) {
     payment.status = "FAILED"; payment.gatewayResponse = { error: error instanceof Error ? error.message : "SSLCommerz checkout creation failed." }; await payment.save();
@@ -269,6 +303,8 @@ paymentRouter.post("/:id/verify", asyncRoute(async (req, res) => {
     } else if (["FAILED", "CANCELLED", "EXPIRED", "UNATTEMPTED"].includes(gatewayStatus)) {
       await recordNonSuccess(item.transactionId);
     }
+  } else if (!gatewayResult && isStale(item)) {
+    await closeUnattempted(item, "CANCELLED");
   }
 
   const refreshed = await Payment.findById(item._id);

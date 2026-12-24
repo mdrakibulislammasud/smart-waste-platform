@@ -20,7 +20,7 @@ const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 *
 const asyncRoute = (fn: (req: Request, res: Response) => Promise<unknown>) =>
   (req: Request, res: Response, next: NextFunction) => { void fn(req, res).catch(next); };
 const pageQuery = z.object({ page: z.coerce.number().int().min(1).default(1), limit: z.coerce.number().int().min(1).max(100).default(10), search: z.string().trim().max(100).default(""), active: z.enum(["all", "true", "false"]).default("all") });
-const categoryInput = z.object({ name: z.string().trim().min(2).max(100), description: z.string().trim().min(2).max(1000), acceptedExamples: z.array(z.string().trim().min(1).max(80)).default([]), pricePerKg: z.coerce.number().min(0).max(1_000_000), isActive: z.coerce.boolean().default(true) });
+const categoryInput = z.object({ name: z.string().trim().min(2).max(100), description: z.string().trim().min(2).max(1000), acceptedExamples: z.array(z.string().trim().min(1).max(80)).default([]), pricePerKg: z.coerce.number().positive("Price per kg must be greater than 0.").max(1_000_000), isActive: z.coerce.boolean().default(true) });
 const areaInput = z.object({ name: z.string().trim().min(2).max(120), cityOrDistrict: z.string().trim().min(2).max(120), description: z.string().trim().max(500).default(""), isActive: z.coerce.boolean().default(true) });
 const idSchema = z.string().refine((value) => Types.ObjectId.isValid(value), "Invalid resource id");
 
@@ -31,6 +31,22 @@ function pagination<T>(items: T[], total: number, page: number, limit: number) {
 function parseBody<T>(schema: z.ZodType<T>, value: unknown): T {
   const parsed = schema.safeParse(value);
   if (!parsed.success) throw Object.assign(new Error(parsed.error.issues.map((i) => i.message).join("; ")), { status: 400 });
+  return parsed.data;
+}
+
+function parseJsonStringArray(value: unknown, fieldName: string): string[] {
+  if (value === undefined || value === null || value === "") return [];
+  if (Array.isArray(value)) {
+    const parsed = z.array(z.string().trim().min(1).max(80)).max(100).safeParse(value);
+    if (!parsed.success) throw Object.assign(new Error(`${fieldName} must be an array of non-empty strings.`), { status: 400 });
+    return parsed.data;
+  }
+  if (typeof value !== "string") throw Object.assign(new Error(`${fieldName} must be a JSON array.`), { status: 400 });
+  let decoded: unknown;
+  try { decoded = JSON.parse(value); }
+  catch { throw Object.assign(new Error(`${fieldName} contains invalid JSON.`), { status: 400 }); }
+  const parsed = z.array(z.string().trim().min(1).max(80)).max(100).safeParse(decoded);
+  if (!parsed.success) throw Object.assign(new Error(`${fieldName} must be an array of up to 100 non-empty strings.`), { status: 400 });
   return parsed.data;
 }
 function handleMulter(req: Request, res: Response, next: NextFunction) {
@@ -126,7 +142,7 @@ adminRouter.patch("/requests/:id/cancel", asyncRoute(async (req, res) => {
   const item = await CollectionRequest.findById(id);
   if (!item) throw Object.assign(new Error("Request not found."), { status: 404 });
   if (!["REQUESTED", "APPROVED", "SCHEDULED"].includes(item.status)) throw Object.assign(new Error("Only requests that have not been collected can be cancelled."), { status: 409 });
-  await transitionStatus(item, "CANCELLED", new Types.ObjectId(req.user!.id), body.reason);
+  await transitionStatus(item, "CANCELLED", new Types.ObjectId(req.user!.id), body.reason, { operator: item.operator ?? null });
   res.json({ item, message: "Request cancelled." });
 }));
 
@@ -136,15 +152,19 @@ adminRouter.post("/requests/:id/approve", asyncRoute(async (req, res) => {
   if (!operator) throw Object.assign(new Error("Choose an active operator account."), { status: 400 });
   const item = await CollectionRequest.findById(id); if (!item) throw Object.assign(new Error("Request not found."), { status: 404 });
   if (item.status !== "REQUESTED") throw Object.assign(new Error("Only requested items can be approved."), { status: 409 });
+  // Keep the database's currently assigned operator as the compare-and-set value.
+  // The document is updated in memory with the NEW operator so transitionStatus
+  // can persist that assignment, but the atomic filter must match the OLD value.
+  const previousOperator = item.operator ?? null;
   item.operator = new Types.ObjectId(operatorId);
-  await transitionStatus(item, "APPROVED", new Types.ObjectId(req.user!.id), "Approved by admin and assigned to an operator.");
+  await transitionStatus(item, "APPROVED", new Types.ObjectId(req.user!.id), "Approved by admin and assigned to an operator.", { operator: previousOperator });
   res.json({ item, message: "Request approved and operator assigned." });
 }));
 adminRouter.patch("/requests/:id/reject", asyncRoute(async (req, res) => {
   const id = requestIdSchema.parse(req.params.id); const body = z.object({ reason: z.string().trim().min(3).max(1000) }).parse(req.body);
   const item = await CollectionRequest.findById(id); if (!item) throw Object.assign(new Error("Request not found."), { status: 404 });
   item.rejectionReason = body.reason;
-  await transitionStatus(item, "REJECTED", new Types.ObjectId(req.user!.id), `Rejected: ${body.reason}`);
+  await transitionStatus(item, "REJECTED", new Types.ObjectId(req.user!.id), `Rejected: ${body.reason}`, { operator: item.operator ?? null });
   res.json({ item, message: "Request rejected." });
 }));
 adminRouter.patch("/requests/:id/reassign", asyncRoute(async (req, res) => {
@@ -160,9 +180,11 @@ adminRouter.patch("/requests/:id/reassign", asyncRoute(async (req, res) => {
     { new: true, runValidators: true },
   );
   if (!updated) throw Object.assign(new Error("This request changed while you were reassigning it. Refresh and try again."), { status: 409 });
-  const recipients = [updated.customer, new Types.ObjectId(operatorId), ...(previous && previous !== operatorId ? [new Types.ObjectId(previous)] : [])];
+  const assigned = [updated.customer, new Types.ObjectId(operatorId)].map((recipient) => ({ recipient, title: "Operator assignment updated", message: `${item.requestNumber} operator assignment has been updated.`, type: "OPERATOR_ASSIGNED" as const, collectionRequest: item._id }));
+  // The previous operator loses access, so their notice must not link to the request.
+  const removed = previous && previous !== operatorId ? [{ recipient: new Types.ObjectId(previous), title: "Request reassigned", message: `${item.requestNumber} has been reassigned to another operator.`, type: "GENERAL" as const }] : [];
   try {
-    await Notification.insertMany([...new Map(recipients.map((r) => [String(r), r])).values()].map((recipient) => ({ recipient, title: "Operator assignment updated", message: `${item.requestNumber} operator assignment has been updated.`, type: "OPERATOR_ASSIGNED", collectionRequest: item._id })), { ordered: false });
+    await Notification.insertMany([...assigned, ...removed], { ordered: false });
   } catch (error) {
     console.error("Operator assignment saved, but notification delivery failed:", error);
   }
@@ -181,7 +203,7 @@ adminRouter.post("/categories", handleMulter, asyncRoute(async (req, res) => {
   if (!req.file) return res.status(400).json({ message: "Category image is required (JPG, PNG, or WebP; max 5 MB)." });
   const detected = await fileTypeFromBuffer(req.file.buffer);
   if (!detected || !["image/jpeg", "image/png", "image/webp"].includes(detected.mime)) return res.status(400).json({ message: "Only valid JPG, PNG, or WebP images are allowed." });
-  const body = parseBody(categoryInput, { ...req.body, acceptedExamples: req.body.acceptedExamples ? JSON.parse(req.body.acceptedExamples) : [], isActive: req.body.isActive === "true" });
+  const body = parseBody(categoryInput, { ...req.body, acceptedExamples: parseJsonStringArray(req.body.acceptedExamples, "Accepted examples"), isActive: req.body.isActive === "true" });
   const image = await uploadCategoryImage(req.file.buffer);
   const created = await Category.create({ ...body, image: image.url, imagePublicId: image.publicId });
   res.status(201).json({ item: created });
@@ -189,7 +211,7 @@ adminRouter.post("/categories", handleMulter, asyncRoute(async (req, res) => {
 adminRouter.patch("/categories/:id", handleMulter, asyncRoute(async (req, res) => {
   const id = idSchema.parse(req.params.id); const current = await Category.findById(id);
   if (!current) return res.status(404).json({ message: "Category not found." });
-  const body = parseBody(categoryInput.partial(), { ...req.body, ...(req.body.acceptedExamples ? { acceptedExamples: JSON.parse(req.body.acceptedExamples) } : {}), ...(req.body.isActive !== undefined ? { isActive: req.body.isActive === "true" } : {}) });
+  const body = parseBody(categoryInput.partial(), { ...req.body, ...(req.body.acceptedExamples !== undefined ? { acceptedExamples: parseJsonStringArray(req.body.acceptedExamples, "Accepted examples") } : {}), ...(req.body.isActive !== undefined ? { isActive: req.body.isActive === "true" } : {}) });
   let imageData: { url: string; publicId: string } | undefined;
   if (req.file) {
     const detected = await fileTypeFromBuffer(req.file.buffer);
